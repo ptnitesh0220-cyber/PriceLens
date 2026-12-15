@@ -201,19 +201,42 @@ export default function App() {
     setActiveTab("results");
   };
 
-  const handleAddToWishlist = (offer: ProductOffer) => {
-    if (!analysisResult) return;
-    addToWishlist(offer, analysisResult.detectedProductName, analysisResult.category, currentImage);
-    refreshUserData();
-  };
+const handleAddToWishlist = (offer: ProductOffer) => {
+  if (!analysisResult) return;
 
-  const handleSetPriceAlert = (offer: ProductOffer) => {
-    const target = Math.round(offer.price * 0.9); // Target 10% lower
-    addPriceAlert(offer.title, offer.price, target, offer.platform, offer.productUrl, currentImage);
-    refreshUserData();
-    setActiveTab("alerts");
-  };
+  const image = analysisResult.imageUri || currentImage;
 
+  addToWishlist(
+    offer,
+    analysisResult.detectedProductName,
+    analysisResult.category,
+    image
+  );
+
+  refreshUserData();
+};
+const handleSetPriceAlert = (
+  offer: ProductOffer,
+  savedImage?: string | null
+) => {
+  const target = Math.round(offer.price * 0.9);
+
+  const image = savedImage !== undefined
+    ? savedImage
+    : analysisResult?.imageUri || currentImage;
+
+  addPriceAlert(
+    offer.title,
+    offer.price,
+    target,
+    offer.platform,
+    offer.productUrl,
+    image
+  );
+
+  refreshUserData();
+  setActiveTab("alerts");
+};
   const handleRemoveWishlist = (id: string) => {
     removeFromWishlist(id);
     refreshUserData();
@@ -360,7 +383,7 @@ export default function App() {
               <WishlistView
                 wishlist={wishlist}
                 onRemoveItem={handleRemoveWishlist}
-                onSetAlert={(item) => handleSetPriceAlert(item.product)}
+                onSetAlert={(item) => handleSetPriceAlert(item.product, item.imageUri)}
               />
             )}
 
