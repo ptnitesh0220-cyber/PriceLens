@@ -451,11 +451,26 @@ Respond in JSON with the following structure:
 });
 
 // 2. API: Trending Products
-app.get("/api/trending-products", (req, res) => {
+app.get("/api/trending-products", async (req, res) => {
   const trending = dbManager.getTrendingProducts();
-  res.json(trending);
-});
 
+  const updated = await Promise.all(
+    trending.map(async (item) => {
+      try {
+        const live = await fetchLiveOffers(item.name);
+
+        return {
+          ...item,
+          image: live?.imageUri || item.image
+        };
+      } catch {
+        return item;
+      }
+    })
+  );
+
+  res.json(updated);
+});
 // 3. API: Search Catalog Products
 app.get("/api/products/search", (req, res) => {
   const q = req.query.q as string;
