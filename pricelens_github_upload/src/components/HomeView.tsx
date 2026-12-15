@@ -174,7 +174,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               src={heroImage}
               alt=""
               fetchPriority="high"
-              className="h-full w-full object-cover object-right opacity-80"
+              className="h-full w-full object-contain object-right opacity-100"
             />
           </div>
 
