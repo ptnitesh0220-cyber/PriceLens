@@ -142,3 +142,12 @@ html[data-appearance="light"] .pricelens-dark-theme .bg-white { background:#fff 
 html[data-appearance="light"] .pricelens-dark-theme :is(.bg-slate-50,.bg-\[\#fbfbfd\]) { background:#f7f5fc !important; }
 html[data-appearance="light"] .pricelens-dark-theme :is(.text-slate-900,.text-slate-800,.text-slate-700) { color:#211b32 !important; }
 html[data-appearance="light"] ::-webkit-scrollbar-track { background:#f7f5fc; }
+
+/* Explicit attribute selectors avoid escaped utility selector issues. */
+html[data-appearance="light"], body[data-appearance="light"], body[data-appearance="light"] #root { background:#f7f5fc !important; color:#211b32; }
+body[data-appearance="light"] [class~="bg-[#080711]"], body[data-appearance="light"] [class~="bg-slate-950"], body[data-appearance="light"] [class~="bg-slate-950/95"] { background:#f7f5fc !important; color:#211b32 !important; }
+body[data-appearance="light"] [class~="bg-[#151222]"], body[data-appearance="light"] [class~="bg-slate-900"], body[data-appearance="light"] .appearance-menu { background:#fff !important; color:#211b32 !important; }
+body[data-appearance="light"] [class~="bg-[#151222]"] :is(h2,h3,p,input), body[data-appearance="light"] [class~="bg-[#080711]"] > div > section:not([class~="bg-[#110c26]"]) h2 { color:#211b32 !important; }
+body[data-appearance="light"] .pricelens-sidebar { background:#fff !important; }
+body[data-appearance="light"] .pricelens-sidebar nav button[style*="168, 85, 247"] { color:#6940b5 !important; }
+body[data-appearance="light"] .appearance-mobile { color:#211b32 !important; background:#fff !important; }
