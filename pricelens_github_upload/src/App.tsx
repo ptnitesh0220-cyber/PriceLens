@@ -72,6 +72,14 @@ import {
 // TrendingItem is now imported from ./types
 
 export default function App() {
+  const [appearance, setAppearance] = useState<"light" | "dark" | "system">(() => { const saved = localStorage.getItem("pricelens-appearance"); return saved === "light" || saved === "system" ? saved : "dark"; });
+  useEffect(() => {
+    const media = window.matchMedia("(prefers-color-scheme: dark)");
+    const apply = () => { document.documentElement.dataset.appearance = appearance === "system" ? (media.matches ? "dark" : "light") : appearance; };
+    localStorage.setItem("pricelens-appearance", appearance);
+    apply(); media.addEventListener("change", apply);
+    return () => media.removeEventListener("change", apply);
+  }, [appearance]);
   const [showSplash, setShowSplash] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
@@ -283,6 +291,7 @@ const handleSetPriceAlert = (
           <PriceLensLogo size="sm" showText={true} showTagline={false} />
         </div>
         <div className="flex items-center gap-2">
+          <select aria-label="Appearance" value={appearance} onChange={e => setAppearance(e.target.value as "light" | "dark" | "system")} className="appearance-mobile rounded-lg border border-violet-500/30 bg-slate-900 p-2 text-xs"><option value="light">Light</option><option value="dark">Dark</option><option value="system">System</option></select>
           <button
             type="button"
             onClick={() => setActiveTab("alerts")}
@@ -304,6 +313,8 @@ const handleSetPriceAlert = (
         
         {/* Sidebar */}
         <Sidebar
+          appearance={appearance}
+          setAppearance={setAppearance}
           activeTab={activeTab}
           setActiveTab={setActiveTab}
           onOpenCamera={() => setCameraOpen(true)}
