@@ -77,9 +77,9 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                 {/* Image */}
                 <div className="relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
                   <img
-                    src={item.imageUri || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"}
+                    src={item.product.imageUrl || item.imageUri || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"}
                     alt={item.productName}
-                    onError={(e) => { (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"; }}
+                    onError={(e) => { if (e.currentTarget.getAttribute("src") !== "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E") e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"; }}
                     className="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300"
                   />
                   {/* Platform badge */}
