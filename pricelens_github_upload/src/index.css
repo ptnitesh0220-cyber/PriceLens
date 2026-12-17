@@ -151,3 +151,21 @@ body[data-appearance="light"] [class~="bg-[#151222]"] :is(h2,h3,p,input), body[d
 body[data-appearance="light"] .pricelens-sidebar { background:#fff !important; }
 body[data-appearance="light"] .pricelens-sidebar nav button[style*="168, 85, 247"] { color:#6940b5 !important; }
 body[data-appearance="light"] .appearance-mobile { color:#211b32 !important; background:#fff !important; }
+
+/* Light mode contrast: keep white labels on saturated action buttons and dark hero. */
+html[data-appearance="light"] :is(.text-white,.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500,.text-slate-600) { color:#30283f !important; }
+html[data-appearance="light"] :is(.text-purple-200,.text-purple-300,.text-purple-400,.text-violet-300,.text-violet-400) { color:#6940a9 !important; }
+html[data-appearance="light"] :is(.text-cyan-300,.text-cyan-400) { color:#08758a !important; }
+html[data-appearance="light"] :is(.text-emerald-300,.text-emerald-400) { color:#08734f !important; }
+html[data-appearance="light"] .text-amber-400 { color:#925600 !important; }
+html[data-appearance="light"] .text-pink-400 { color:#a62b70 !important; }
+html[data-appearance="light"] :is(.bg-violet-600,.bg-purple-600,.bg-emerald-600,.bg-orange-600,[class~="from-violet-600"],[class~="from-purple-600"]) :is(.text-white,svg),
+html[data-appearance="light"] :is(.bg-violet-600,.bg-purple-600,.bg-emerald-600,.bg-orange-600,[class~="from-violet-600"],[class~="from-purple-600"]).text-white { color:#fff !important; }
+html[data-appearance="light"] [class~="bg-[#110c26]"] :is(.text-white,.text-slate-300,h1,h2,h3,p) { color:#fff !important; }
+html[data-appearance="light"] [class~="bg-[#110c26]"] .text-violet-300 { color:#e2d4ff !important; }
+html[data-appearance="light"] [class~="bg-[#110c26]"] .text-transparent { color:transparent !important; }
+html[data-appearance="light"] [class~="from-[#241344]"] { background:linear-gradient(110deg,#eee7fc,#fff) !important; }
+html[data-appearance="light"] .pricelens-sidebar p { color:#514b63 !important; }
+html[data-appearance="light"] .pricelens-sidebar [class~="text-white"][style*="linear-gradient"] { color:#fff !important; }
+html[data-appearance="light"] input::placeholder { color:#71677f !important; opacity:1; }
+html[data-appearance="light"] [class~="bg-slate-800/80"] { background:#eeeaf5 !important; }
