@@ -121,3 +121,24 @@
   90% { opacity: 0.6; }
   100% { transform: translateY(-20px) scale(1); opacity: 0; }
 }
+
+/* Appearance: preserve the dark hero and brand accents in light mode. */
+html[data-appearance="light"] { color-scheme: light; }
+html[data-appearance="dark"] { color-scheme: dark; }
+html[data-appearance="light"] :is(.bg-slate-950,.bg-slate-950\/95,.bg-\[\#080711\]) { background-color:#f7f5fc !important; color:#211b32; }
+html[data-appearance="light"] :is(.bg-slate-900,.bg-slate-800,.bg-\[\#151222\],.appearance-menu) { background-color:#fff !important; }
+html[data-appearance="light"] .pricelens-sidebar { background:#fff !important; }
+html[data-appearance="light"] :is(.text-slate-100,.text-slate-200,.text-slate-300,.text-slate-400,.text-slate-500) { color:#514b63 !important; }
+html[data-appearance="light"] :is(h1,h2,h3,h4,input,select,.bg-\[\#080711\]).text-white { color:#211b32 !important; }
+html[data-appearance="light"] :is(.text-violet-300,.text-violet-400) { color:#6940b5 !important; }
+html[data-appearance="light"] .text-emerald-400 { color:#087c57 !important; }
+html[data-appearance="light"] :is(.border-white\/10,.border-slate-800,.border-slate-700) { border-color:#ded8eb !important; }
+html[data-appearance="light"] .pricelens-sidebar nav button { color:#514b63 !important; }
+html[data-appearance="light"] .pricelens-sidebar .appearance-trigger { color:#514b63 !important; }
+html[data-appearance="light"] .bg-\[\#110c26\] :is(h1,h2,h3,p,.text-white,.text-slate-300) { color:#fff !important; }
+html[data-appearance="light"] .bg-\[\#110c26\] .text-violet-300 { color:#ddd0ff !important; }
+html[data-appearance="light"] .pricelens-dark-theme { color:#211b32; }
+html[data-appearance="light"] .pricelens-dark-theme .bg-white { background:#fff !important; }
+html[data-appearance="light"] .pricelens-dark-theme :is(.bg-slate-50,.bg-\[\#fbfbfd\]) { background:#f7f5fc !important; }
+html[data-appearance="light"] .pricelens-dark-theme :is(.text-slate-900,.text-slate-800,.text-slate-700) { color:#211b32 !important; }
+html[data-appearance="light"] ::-webkit-scrollbar-track { background:#f7f5fc; }
