@@ -8,11 +8,13 @@ import {
   LogOut,
   Camera,
   ChevronRight,
-  Zap
+  Zap, Contrast, Sun, Moon, Monitor, Check
 } from "lucide-react";
 import { PriceLensLogo } from "./PriceLensLogo";
 
 interface SidebarProps {
+  appearance: "light" | "dark" | "system";
+  setAppearance: (value: "light" | "dark" | "system") => void;
   activeTab: string;
   setActiveTab: (tab: string) => void;
   onOpenCamera: () => void;
@@ -24,6 +26,7 @@ interface SidebarProps {
 }
 
 export const Sidebar: React.FC<SidebarProps> = ({
+  appearance, setAppearance,
   activeTab,
   setActiveTab,
   onOpenCamera,
@@ -33,6 +36,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
   alertsCount,
   hasResults
 }) => {
+  const [appearanceOpen, setAppearanceOpen] = React.useState(false);
   const navItems = [
     { id: "dashboard", label: "Discover", icon: LayoutDashboard },
     { id: "history", label: "Search History", icon: History, count: historyCount },
@@ -43,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className="w-64 hidden md:flex flex-col justify-between h-screen sticky top-0 shrink-0 select-none"
+      className="pricelens-sidebar w-64 hidden md:flex flex-col justify-between h-screen sticky top-0 shrink-0 select-none"
       style={{
         background: "rgba(10,8,20,0.95)",
         borderRight: "1px solid rgba(168,85,247,0.12)",
@@ -156,6 +160,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </button>
         )}
 
+        <div className="relative mb-1">
+          <button type="button" aria-expanded={appearanceOpen} onClick={() => setAppearanceOpen(v => !v)} className="appearance-trigger w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-semibold text-slate-300 hover:bg-violet-500/10">
+            <Contrast className="w-4 h-4 text-violet-400"/><span>Appearance</span><ChevronRight className={`ml-auto w-3 h-3 transition-transform ${appearanceOpen ? "-rotate-90" : ""}`}/>
+          </button>
+          {appearanceOpen && <div className="appearance-menu absolute bottom-full mb-2 left-0 right-0 rounded-xl border border-violet-500/25 bg-[#151222] p-1 shadow-xl">
+            {([{id:"light",label:"Light",Icon:Sun},{id:"dark",label:"Dark",Icon:Moon},{id:"system",label:"System",Icon:Monitor}] as const).map(({id,label,Icon}) => <button key={id} type="button" aria-pressed={appearance===id} onClick={() => {setAppearance(id);setAppearanceOpen(false);}} className="w-full flex items-center gap-3 rounded-lg px-3 py-2 text-xs text-slate-300 hover:bg-violet-500/15"><Icon className="w-4 h-4 text-violet-400"/>{label}{appearance===id && <Check className="ml-auto w-4 h-4 text-violet-400"/>}</button>)}
+          </div>}
+        </div>
         <button
           onClick={onLogout}
           className="w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold transition-all hover:bg-red-950/30"
