@@ -212,7 +212,7 @@ export default function App() {
 const handleAddToWishlist = (offer: ProductOffer) => {
   if (!analysisResult) return;
 
-  const image = analysisResult.imageUri || currentImage;
+  const image = offer.imageUrl || analysisResult.imageUri || currentImage;
 
   addToWishlist(
     offer,
@@ -229,9 +229,9 @@ const handleSetPriceAlert = (
 ) => {
   const target = Math.round(offer.price * 0.9);
 
-  const image = savedImage !== undefined
+  const image = offer.imageUrl || (savedImage !== undefined
     ? savedImage
-    : analysisResult?.imageUri || currentImage;
+    : analysisResult?.imageUri || currentImage);
 
   addPriceAlert(
     offer.title,
@@ -401,7 +401,7 @@ const handleSetPriceAlert = (
             {/* Price Alerts View */}
             {activeTab === "alerts" && (
               <PriceAlertsView
-                alerts={priceAlerts}
+                alerts={priceAlerts.map(alert => { const match = [...wishlist.map(w => w.product), ...searchHistory.flatMap(h => h.resultData?.offers || [])].find(o => o.productUrl === alert.productUrl && o.title === alert.productName && o.imageUrl); return {...alert, imageUri: match?.imageUrl || alert.imageUri}; })}
                 onRemoveAlert={handleRemoveAlert}
                 onAddCustomAlert={handleAddCustomAlert}
               />
