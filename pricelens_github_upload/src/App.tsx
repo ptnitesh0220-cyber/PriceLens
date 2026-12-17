@@ -72,12 +72,12 @@ import {
 // TrendingItem is now imported from ./types
 
 export default function App() {
-  const [appearance, setAppearance] = useState<"light" | "dark" | "system">(() => { const saved = localStorage.getItem("pricelens-appearance"); return saved === "light" || saved === "system" ? saved : "dark"; });
+  const [appearance, setAppearance] = useState<"light" | "dark" | "system">(() => { let saved: string | null = null; try { saved = localStorage.getItem("pricelens-appearance"); } catch {} return saved === "light" || saved === "system" ? saved : "dark"; });
   useEffect(() => {
     const media = window.matchMedia("(prefers-color-scheme: dark)");
-    const apply = () => { document.documentElement.dataset.appearance = appearance === "system" ? (media.matches ? "dark" : "light") : appearance; };
-    localStorage.setItem("pricelens-appearance", appearance);
-    apply(); media.addEventListener("change", apply);
+    const apply = () => { const resolved = appearance === "system" ? (media.matches ? "dark" : "light") : appearance; document.documentElement.dataset.appearance = resolved; document.body.dataset.appearance = resolved; };
+    apply();
+    try { localStorage.setItem("pricelens-appearance", appearance); } catch {} media.addEventListener("change", apply);
     return () => media.removeEventListener("change", apply);
   }, [appearance]);
   const [showSplash, setShowSplash] = useState(true);
