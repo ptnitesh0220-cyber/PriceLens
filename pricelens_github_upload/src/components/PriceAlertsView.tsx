@@ -127,7 +127,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, onRemo
                   </div>
                 </div>
 
-                <div className="flex items-center justify-between md:justify-end gap-6 pt-3 md:pt-0" style={{ borderTop: "1px solid rgba(255,255,255,0.04)", marginTop: 0, paddingTop: 0 }}>
+                <div className="pl-alert-prices flex items-center justify-between md:justify-end gap-6 pt-3 md:pt-0" style={{ borderTop: "1px solid rgba(255,255,255,0.04)", marginTop: 0, paddingTop: 0 }}>
                   <div className="text-right">
                     <p className="text-[10px] mb-0.5" style={{ color: "#64748b" }}>Current → Target</p>
                     <p className="text-xs font-black text-white">
@@ -156,8 +156,8 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, onRemo
 
       {/* Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(8,6,18,0.85)", backdropFilter: "blur(12px)" }}>
-          <div className="w-full max-w-md rounded-3xl overflow-hidden shadow-2xl" style={{ background: "#0d0d1a", border: "1px solid rgba(168,85,247,0.3)" }}>
+        <div className="pl-mobile-modal fixed inset-0 z-50 flex items-center justify-center p-4" style={{ background: "rgba(8,6,18,0.85)", backdropFilter: "blur(12px)" }}>
+          <div className="pl-mobile-dialog w-full max-w-md rounded-3xl overflow-hidden shadow-2xl" style={{ background: "#0d0d1a", border: "1px solid rgba(168,85,247,0.3)" }}>
             {/* Modal header */}
             <div className="relative p-6" style={{ background: "linear-gradient(135deg, rgba(168,85,247,0.15), rgba(13,13,26,1))", borderBottom: "1px solid rgba(168,85,247,0.15)" }}>
               <div className="absolute top-0 right-0 w-32 h-32 pointer-events-none" style={{ background: "radial-gradient(circle, rgba(168,85,247,0.15), transparent 70%)" }} />
