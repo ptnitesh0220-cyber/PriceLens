@@ -47,7 +47,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
   return (
     <aside
-      className="pricelens-sidebar w-64 hidden md:flex flex-col justify-between h-screen sticky top-0 shrink-0 select-none"
+      className={`pricelens-sidebar w-64 hidden md:flex flex-col justify-between h-screen sticky top-0 shrink-0 select-none ${activeTab === "profile" ? "pl-profile-sidebar" : ""}`}
       style={{
         background: "rgba(10,8,20,0.95)",
         borderRight: "1px solid rgba(168,85,247,0.12)",
@@ -70,7 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Live Camera Action Card */}
-        <div
+        {activeTab !== "profile" && <div
           className="relative rounded-2xl p-4 overflow-hidden cursor-pointer group"
           style={{
             background: "linear-gradient(135deg, rgba(168,85,247,0.12), rgba(6,182,212,0.06))",
@@ -99,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             Open Camera →
           </div>
-        </div>
+        </div>}
 
         {/* Navigation */}
         <nav className="flex-1 space-y-0.5">
@@ -109,6 +109,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             return (
               <button
                 key={item.id}
+                aria-current={isActive ? "page" : undefined}
                 onClick={() => setActiveTab(item.id)}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group relative"
                 style={{
@@ -149,7 +150,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         className="relative z-10 p-4"
         style={{ borderTop: "1px solid rgba(168,85,247,0.1)" }}
       >
-        {hasResults && (
+        {hasResults && activeTab !== "profile" && (
           <button
             onClick={() => setActiveTab("results")}
             className="w-full flex items-center justify-center gap-2 py-2 mb-3 rounded-xl text-xs font-bold transition-all hover:opacity-90"
@@ -180,3 +181,4 @@ export const Sidebar: React.FC<SidebarProps> = ({
     </aside>
   );
 };
+
