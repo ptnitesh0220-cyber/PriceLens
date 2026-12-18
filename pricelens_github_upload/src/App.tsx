@@ -34,8 +34,7 @@ import {
   removeFromWishlist, 
   getPriceAlerts, 
   addPriceAlert, 
-  removePriceAlert, 
-  getUserAnalytics 
+  removePriceAlert
 } from "./lib/storage";
 import { apiUrl } from "./lib/api-url";
 
@@ -46,7 +45,6 @@ import {
   WishlistItem, 
   PriceAlert, 
   ProductOffer,
-  UserAnalytics,
   TrendingItem
 } from "./types";
 
@@ -93,7 +91,6 @@ export default function App() {
   const [searchHistory, setSearchHistory] = useState<SearchHistoryItem[]>([]);
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
-  const [analytics, setAnalytics] = useState<UserAnalytics>(getUserAnalytics());
   const [trending, setTrending] = useState<TrendingItem[]>([]);
 
   // Filters and Sorts for Product Results Page
@@ -163,7 +160,6 @@ export default function App() {
     setSearchHistory(getSearchHistory());
     setWishlist(getWishlist());
     setPriceAlerts(getPriceAlerts());
-    setAnalytics(getUserAnalytics());
   };
 
   // Perform Product Analysis API request
@@ -309,7 +305,7 @@ const handleSetPriceAlert = (
       </div>
 
       {/* Main Layout Container */}
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+      <div className={`flex-1 flex w-full mx-auto ${activeTab === "profile" ? "pl-profile-layout" : "max-w-7xl"}`}>
         
         {/* Sidebar */}
         <Sidebar
@@ -326,7 +322,7 @@ const handleSetPriceAlert = (
         />
 
         {/* Main Content View Container */}
-        <main className={`flex-1 overflow-y-auto ${
+        <main className={`flex-1 min-w-0 overflow-y-auto ${
           activeTab === "dashboard" || activeTab === "profile"
             ? "p-0 pb-24 sm:p-0 sm:pb-24"
             : "p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8"
@@ -411,13 +407,13 @@ const handleSetPriceAlert = (
             {activeTab === "profile" && (
               <ProfileView
                 user={user}
-                analytics={analytics}
+                history={searchHistory}
+                wishlistCount={wishlist.length}
                 onUpdateUser={(updated) => {
                   saveUser(updated);
                   setUser(updated);
                 }}
                 onNavigateTab={(tab) => setActiveTab(tab)}
-                onSearchQuery={(q) => performAnalysis(null, q)}
                 alertsCount={priceAlerts.length}
                 onLogout={handleLogout}
               />
@@ -486,3 +482,4 @@ const handleSetPriceAlert = (
     </div>
   );
 }
+
