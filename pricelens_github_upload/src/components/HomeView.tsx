@@ -162,7 +162,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
   ];
 
   return (
-    <div className="min-h-screen w-full bg-[#080711] pb-8 text-white">
+    <div className="pl-home-view min-h-screen w-full bg-[#080711] pb-8 text-white">
       <div className="mx-auto max-w-7xl space-y-7 px-4 py-5 sm:px-6 lg:px-8">
 
         {/* HERO SECTION */}
@@ -182,7 +182,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <div className="absolute inset-0 bg-gradient-to-t from-[#100a23]/60 to-transparent" />
 
-          <div className="relative z-10 flex min-h-[360px] max-w-xl flex-col justify-center px-6 py-10 sm:px-10 lg:min-h-[400px] lg:px-12">
+          <div className="pl-home-hero-copy relative z-10 flex min-h-[360px] max-w-xl flex-col justify-center px-6 py-10 sm:px-10 lg:min-h-[400px] lg:px-12">
 
             <div className="mb-5 flex w-fit items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
               <Sparkles className="h-4 w-4" />
@@ -286,7 +286,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                   key={title}
                   type="button"
                   onClick={action}
-                  className="group rounded-2xl border border-white/10 bg-[#151222] p-4 text-left transition duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30 sm:p-5"
+                  className="pl-home-shortcut group rounded-2xl border border-white/10 bg-[#151222] p-4 text-left transition duration-300 hover:-translate-y-1 hover:border-violet-500/50 hover:shadow-xl hover:shadow-violet-950/30 sm:p-5"
                 >
 
                   <div
@@ -405,7 +405,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 return (
                   <article
                     key={item.id}
-                    className="group overflow-hidden rounded-2xl border border-white/10 bg-[#151222] transition duration-300 hover:-translate-y-1 hover:border-violet-500/40"
+                    className="pl-trending-card group overflow-hidden rounded-2xl border border-white/10 bg-[#151222] transition duration-300 hover:-translate-y-1 hover:border-violet-500/40"
                   >
 
                     <button
@@ -542,7 +542,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           </div>
 
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
+          <div className="pl-home-categories grid grid-cols-3 gap-3 sm:grid-cols-4 lg:grid-cols-7">
 
             {QUICK_CATEGORIES.map(
               ({ label, query, icon: Icon }) => (

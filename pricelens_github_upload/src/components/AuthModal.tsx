@@ -154,8 +154,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
-      <div className="relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
+    <div className="pl-mobile-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-in fade-in duration-200">
+      <div className="pl-mobile-dialog pl-auth-dialog relative w-full max-w-4xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden grid grid-cols-1 md:grid-cols-2">
         
         {/* Close Modal Button */}
         <button
@@ -166,7 +166,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </button>
 
         {/* Left Panel: Shopping & AI Illustration Graphics */}
-        <div className="relative p-8 bg-gradient-to-br from-blue-950 via-slate-900 to-indigo-950 flex flex-col justify-between overflow-hidden border-b md:border-b-0 md:border-r border-slate-800">
+        <div className="pl-auth-illustration relative p-8 bg-gradient-to-br from-blue-950 via-slate-900 to-indigo-950 flex flex-col justify-between overflow-hidden border-b md:border-b-0 md:border-r border-slate-800">
           <div className="absolute -top-12 -left-12 w-48 h-48 bg-cyan-500/20 rounded-full blur-3xl pointer-events-none"></div>
           <div className="absolute -bottom-12 -right-12 w-48 h-48 bg-blue-600/20 rounded-full blur-3xl pointer-events-none"></div>
 
@@ -223,7 +223,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </div>
 
         {/* Right Panel: Form Fields */}
-        <div className="p-8 flex flex-col justify-center">
+        <div className="pl-auth-form p-8 flex flex-col justify-center">
           {showForgot ? (
             <div>
               <h3 className="text-xl font-bold text-white mb-1">Reset Password</h3>

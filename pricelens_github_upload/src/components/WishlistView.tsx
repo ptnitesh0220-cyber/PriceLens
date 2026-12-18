@@ -103,10 +103,10 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                     <p className="text-[10px] mt-1" style={{ color: "#475569" }}>Saved {new Date(item.addedAt).toLocaleDateString()}</p>
                   </div>
 
-                  <div className="flex items-end justify-between" style={{ borderTop: "1px solid rgba(255,255,255,0.05)", paddingTop: "10px" }}>
+                  <div className="pl-wishlist-price flex items-end justify-between" style={{ borderTop: "1px solid rgba(255,255,255,0.05)", paddingTop: "10px" }}>
                     <div>
                       <p className="text-[10px] font-medium mb-0.5" style={{ color: "#64748b" }}>Current Price</p>
-                      <div className="flex items-baseline gap-2">
+                      <div className="flex items-baseline flex-wrap sm:flex-nowrap gap-2">
                         <span className="text-lg font-black text-white">₹{item.product.price.toLocaleString("en-IN")}</span>
                         {originalPrice > item.product.price && (
                           <span className="text-xs line-through" style={{ color: "#475569" }}>₹{originalPrice.toLocaleString("en-IN")}</span>

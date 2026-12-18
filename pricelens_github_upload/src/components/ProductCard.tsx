@@ -178,8 +178,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         </div>
 
         {/* Price row */}
-        <div className="flex items-baseline justify-between">
-          <div className="flex items-baseline gap-2">
+        <div className="pl-offer-price flex items-baseline justify-between">
+          <div className="flex items-baseline flex-wrap sm:flex-nowrap gap-2">
             <span className="text-xl font-black text-white">₹{offer.price.toLocaleString("en-IN")}</span>
             {offer.originalPrice > offer.price && (
               <span className="text-xs line-through" style={{ color: "#475569" }}>₹{offer.originalPrice.toLocaleString("en-IN")}</span>

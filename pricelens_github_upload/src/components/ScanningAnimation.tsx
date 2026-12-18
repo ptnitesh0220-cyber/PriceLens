@@ -30,11 +30,11 @@ export const ScanningAnimation: React.FC<ScanningAnimationProps> = ({ imageUri }
   }, []);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[480px] p-6 text-center" style={{ animation: "slideInUp 0.4s ease-out" }}>
+    <div className="pl-scan-animation flex flex-col items-center justify-center min-h-[480px] p-6 text-center" style={{ animation: "slideInUp 0.4s ease-out" }}>
 
       {/* Scan frame */}
       <div
-        className="relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden mb-8"
+        className="pl-scan-image relative w-64 h-64 sm:w-72 sm:h-72 rounded-3xl overflow-hidden mb-8"
         style={{
           border: "2px solid rgba(168,85,247,0.5)",
           background: "#0d0d1a",

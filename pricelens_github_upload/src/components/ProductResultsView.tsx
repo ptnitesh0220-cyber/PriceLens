@@ -93,7 +93,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
 
       {/* Persistent Sticky Top Search Option Bar */}
       <div
-        className="sticky top-0 z-20 backdrop-blur-xl p-3.5 sm:p-4 rounded-3xl space-y-3 transition-all"
+        className="pl-results-search sticky top-0 z-20 backdrop-blur-xl p-3.5 sm:p-4 rounded-3xl space-y-3 transition-all"
         style={{
           background: "linear-gradient(135deg, rgba(18,11,36,0.96), rgba(15,10,32,0.98))",
           border: "1px solid rgba(168,85,247,0.35)",
@@ -117,9 +117,9 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
           </button>
 
           {/* Top Search Input Bar */}
-          <form onSubmit={handleSearchSubmit} className="flex-1 w-full relative flex items-center gap-2">
+          <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 w-full relative flex items-center gap-2">
             <div
-              className={`relative flex-1 flex items-center rounded-full p-1.5 pl-4 transition-all focus-within:ring-2 focus-within:ring-purple-500/50 ${
+              className={`relative flex-1 min-w-0 flex items-center rounded-full p-1.5 pl-4 transition-all focus-within:ring-2 focus-within:ring-purple-500/50 ${
                 isScanning ? "ring-1 ring-purple-500/60" : ""
               }`}
               style={{
@@ -134,7 +134,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search another product to compare prices across stores..."
-                className="flex-1 bg-transparent text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"
+                className="min-w-0 w-0 flex-1 bg-transparent text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"
               />
               {isScanning && (
                 <span className="hidden sm:flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold mr-1 shrink-0"
@@ -155,7 +155,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
               )}
               <button
                 type="submit"
-                className="px-5 py-2 rounded-full text-xs font-black text-white shrink-0 transition hover:opacity-90 active:scale-95 flex items-center gap-1.5 shadow-lg"
+                className="pl-results-compare px-5 py-2 rounded-full text-xs font-black text-white shrink-0 transition hover:opacity-90 active:scale-95 flex items-center gap-1.5 shadow-lg"
                 style={{
                   background: "linear-gradient(135deg, #a855f7, #7c3aed)",
                   boxShadow: "0 0 15px rgba(168,85,247,0.5)"
@@ -236,13 +236,13 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
       ) : (
         <>
           {/* Product overview */}
-          <div className="p-6 rounded-3xl relative overflow-hidden"
+          <div className="pl-results-overview p-6 rounded-3xl relative overflow-hidden"
             style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(168,85,247,0.15)" }}>
             <div className="absolute top-0 right-0 w-64 h-64 pointer-events-none"
               style={{ background: "radial-gradient(circle, rgba(168,85,247,0.08), transparent 70%)" }} />
 
             <div className="flex flex-col md:flex-row md:items-start gap-6 relative z-10">
-              <div className="flex items-start gap-5 flex-1 min-w-0">
+              <div className="pl-results-product flex items-start gap-5 flex-1 min-w-0">
                 <div className="w-24 h-24 rounded-2xl bg-slate-950 overflow-hidden shrink-0 p-1.5"
                   style={{ border: "1px solid rgba(168,85,247,0.2)" }}>
                   <img src={displayImage} alt={analysisResult.detectedProductName}
@@ -277,7 +277,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
               </div>
 
               {/* Price widget */}
-              <div className="shrink-0 p-4 rounded-2xl space-y-3" style={{ background: "rgba(13,13,26,0.8)", border: "1px solid rgba(168,85,247,0.2)", minWidth: 200 }}>
+              <div className="pl-results-price shrink-0 p-4 rounded-2xl space-y-3" style={{ background: "rgba(13,13,26,0.8)", border: "1px solid rgba(168,85,247,0.2)", minWidth: 200 }}>
                 <p className="text-[10px] uppercase font-bold tracking-wider" style={{ color: "#64748b" }}>Lowest Deal</p>
                 <p className="text-3xl font-black" style={{ color: "#c084fc" }}>₹{priceMin.toLocaleString("en-IN")}</p>
                 <div className="flex items-center gap-1 text-[11px] font-bold" style={{ color: "#34d399" }}>
@@ -323,7 +323,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
             </div>
 
             {/* Sort buttons */}
-            <div className="flex items-center gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
+            <div className="pl-results-sort flex items-center gap-1 p-1 rounded-xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
               {(["cheapest", "discount", "rating"] as const).map((s) => (
                 <button key={s} onClick={() => setSortBy(s)}
                   className="px-3 py-1.5 rounded-lg text-xs font-bold transition-all"
