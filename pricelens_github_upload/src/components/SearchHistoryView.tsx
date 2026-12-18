@@ -109,7 +109,7 @@ export const SearchHistoryView: React.FC<SearchHistoryViewProps> = ({ history, o
                       <div className="flex-1 min-w-0 space-y-1">
                         <span className="px-2 py-0.5 rounded-md text-[10px] font-semibold" style={{ background: "rgba(168,85,247,0.1)", color: "#c084fc" }}>{item.category}</span>
                         <h4 className="text-xs font-black text-white truncate group-hover:text-purple-200 transition-colors">{item.productName}</h4>
-                        <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-3 flex-wrap sm:flex-nowrap">
                           <span className="text-xs font-bold" style={{ color: "#94a3b8" }}>from ₹{item.cheapestPrice.toLocaleString("en-IN")}</span>
                           {savings > 0 && (
                             <span className="text-[10px] font-bold" style={{ color: "#34d399" }}>Save ₹{savings.toLocaleString("en-IN")}</span>
