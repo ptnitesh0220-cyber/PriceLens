@@ -100,8 +100,8 @@ export const CameraModal: React.FC<CameraModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xl animate-in fade-in duration-200">
-      <div className="relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
+    <div className="pl-mobile-modal fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/90 backdrop-blur-xl animate-in fade-in duration-200">
+      <div className="pl-mobile-dialog pl-camera-dialog relative w-full max-w-2xl bg-slate-900 border border-slate-800 rounded-3xl shadow-2xl overflow-hidden flex flex-col">
         
         {/* Header */}
         <div className="p-4 bg-slate-900/90 border-b border-slate-800 flex items-center justify-between">
@@ -124,7 +124,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
         </div>
 
         {/* Viewport Area */}
-        <div className="relative aspect-video bg-black flex items-center justify-center overflow-hidden">
+        <div className="pl-camera-viewport relative aspect-video bg-black flex items-center justify-center overflow-hidden">
           {cameraError ? (
             <div className="p-6 text-center max-w-md">
               <Camera className="w-12 h-12 text-slate-600 mx-auto mb-3" />
@@ -158,7 +158,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 
               {/* Lens Viewfinder Overlays */}
               <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-                <div className="w-64 h-64 border-2 border-dashed border-cyan-400/80 rounded-2xl relative shadow-[0_0_30px_rgba(34,211,238,0.3)] animate-pulse">
+                <div className="pl-camera-frame w-64 h-64 border-2 border-dashed border-cyan-400/80 rounded-2xl relative shadow-[0_0_30px_rgba(34,211,238,0.3)] animate-pulse">
                   {/* Four Corner Lens Markers */}
                   <div className="absolute -top-1 -left-1 w-5 h-5 border-t-4 border-l-4 border-cyan-400 rounded-tl-md"></div>
                   <div className="absolute -top-1 -right-1 w-5 h-5 border-t-4 border-r-4 border-cyan-400 rounded-tr-md"></div>
@@ -177,7 +177,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
         </div>
 
         {/* Footer Actions */}
-        <div className="p-4 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between">
+        <div className="pl-camera-controls p-4 bg-slate-900/90 border-t border-slate-800 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <button
               onClick={() => setIsFlash(!isFlash)}
