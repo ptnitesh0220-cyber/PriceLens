@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import {
   Bell, CalendarDays, CheckCircle2, ChevronRight, Clock3, Heart, History,
   LogOut, Mail, Pencil, Scale, ShieldCheck, UserRound, X, Zap,
+  IndianRupee, Layers, Settings, ShoppingCart, Store,
 } from "lucide-react";
 import { UserProfile, SearchHistoryItem } from "../types";
 
@@ -50,6 +51,17 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     setPreferredPlatforms(user?.preferences?.preferredPlatforms || ["Amazon", "Flipkart"]);
   }, [user]);
 
+  const openSettings = (modal: Exclude<ModalName, null>) => {
+    setName(user?.name || "Smart Shopper");
+    setEmail(user?.email || "");
+    setAvatar(user?.avatar || "");
+    setCurrency(user?.preferences?.currency || "INR");
+    setEmailAlerts(user?.preferences?.emailAlerts ?? true);
+    setPriceDropNotifications(user?.preferences?.priceDropNotifications ?? true);
+    setPreferredPlatforms(user?.preferences?.preferredPlatforms || ["Amazon", "Flipkart"]);
+    setActiveModal(modal);
+  };
+
   const savePreferences = (event?: React.FormEvent) => {
     event?.preventDefault();
     const updatedUser: UserProfile = {
@@ -90,6 +102,19 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
     { label: "My Price Alerts", description: "Manage your price drop alerts", Icon: Bell, tone: "amber", tab: "alerts" },
     { label: "Search History", description: "View your recent searches", Icon: History, tone: "violet", tab: "history" },
   ];
+  const savedStores = user?.preferences?.preferredPlatforms || ["Amazon", "Flipkart"];
+  const storesLabel = savedStores.length
+    ? savedStores.slice(0, 2).join(", ") + (savedStores.length > 2 ? ` +${savedStores.length - 2}` : "")
+    : "All stores";
+  const shoppingSettings = [
+    { label: "Preferred Stores", description: "Choose stores for price comparisons", Icon: Store, value: storesLabel, modal: "platforms" },
+    { label: "Currency", description: "Set your preferred currency", Icon: IndianRupee, value: user?.preferences?.currency || "INR", modal: "currency" },
+    { label: "Price Drop Notifications", description: "Manage price drop alert preferences", Icon: Bell, value: (user?.preferences?.priceDropNotifications ?? true) ? "Enabled" : "Disabled", modal: "notifications" },
+  ] as const;
+  const accountSettings = [
+    { label: "Personal Information", description: "Update your name and other basic details", Icon: UserRound, modal: "personal" },
+    { label: "Privacy & Security", description: "View account data and privacy information", Icon: ShieldCheck, modal: "privacy" },
+  ] as const;
   const joinedDate = user?.joinedDate;
   const joined = joinedDate ? new Date(joinedDate) : null;
   const memberSince = joined && !Number.isNaN(joined.getTime())
@@ -113,14 +138,14 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <div className="pl-profile-avatar">
           {user?.avatar && user.avatar !== defaultUserAvatar && !avatarFailed
             ? <img src={user.avatar} alt="" onError={() => setAvatarFailed(true)} />
-            : <UserRound aria-hidden="true" />}
+            : <span className="pl-profile-initial" aria-hidden="true">{(user?.name?.trim() || "Smart Shopper").charAt(0).toUpperCase()}</span>}
         </div>
         <div className="pl-profile-identity">
           <h1>{user?.name || "Smart Shopper"}</h1>
           <p><Mail aria-hidden="true" /><span>{user?.email || "No email added"}</span></p>
           {memberSince && <p><CalendarDays aria-hidden="true" /><span>Member since {memberSince}</span></p>}
         </div>
-        <button type="button" className="pl-profile-edit" onClick={() => setActiveModal("personal")}>
+        <button type="button" className="pl-profile-edit" onClick={() => openSettings("personal")}>
           <Pencil aria-hidden="true" /> Edit Profile
         </button>
       </section>
@@ -140,9 +165,9 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
         <section className="pl-profile-panel">
           <h2><UserRound aria-hidden="true" /> Account Details</h2>
           <dl className="pl-profile-details">
-            <div><dt>Full Name</dt><dd>{user?.name || "Smart Shopper"}</dd></div>
-            <div><dt>Email</dt><dd>{user?.email || "Not set"}</dd></div>
-            <div><dt>Account Type</dt><dd><span className="pl-profile-plan">Free</span></dd></div>
+            <div><dt><UserRound aria-hidden="true" /> Full Name</dt><dd>{user?.name || "Smart Shopper"}</dd></div>
+            <div><dt><Mail aria-hidden="true" /> Email</dt><dd>{user?.email || "Not set"}</dd></div>
+            <div><dt><Layers aria-hidden="true" /> Account Type</dt><dd><span className="pl-profile-plan">Free</span></dd></div>
           </dl>
         </section>
         <section className="pl-profile-panel">
@@ -151,6 +176,31 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {actions.map(({ label, description, Icon, tone, tab }) => (
               <button type="button" key={label} onClick={() => onNavigateTab(tab)}>
                 <span className={`pl-profile-icon pl-tone-${tone}`}><Icon aria-hidden="true" /></span>
+                <span className="pl-profile-action-copy"><strong>{label}</strong><span>{description}</span></span>
+                <ChevronRight className="pl-profile-chevron" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="pl-profile-panel pl-profile-preferences">
+          <h2><ShoppingCart aria-hidden="true" /> Shopping Preferences</h2>
+          <div className="pl-profile-actions">
+            {shoppingSettings.map(({ label, description, Icon, value, modal }) => (
+              <button type="button" className="pl-profile-preference-row" key={label} onClick={() => openSettings(modal)}>
+                <span className="pl-profile-icon pl-tone-violet"><Icon aria-hidden="true" /></span>
+                <span className="pl-profile-action-copy"><strong>{label}</strong><span>{description}</span></span>
+                <span className="pl-profile-setting-value">{value}</span>
+                <ChevronRight className="pl-profile-chevron" aria-hidden="true" />
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="pl-profile-panel">
+          <h2><Settings aria-hidden="true" /> Account Settings</h2>
+          <div className="pl-profile-actions">
+            {accountSettings.map(({ label, description, Icon, modal }) => (
+              <button type="button" key={label} onClick={() => openSettings(modal)}>
+                <span className="pl-profile-icon pl-tone-violet"><Icon aria-hidden="true" /></span>
                 <span className="pl-profile-action-copy"><strong>{label}</strong><span>{description}</span></span>
                 <ChevronRight className="pl-profile-chevron" aria-hidden="true" />
               </button>
@@ -171,7 +221,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
             </div>
-            {activeModal !== "personal" && <button type="button" className="pl-profile-back" onClick={() => setActiveModal("personal")}>← Back to profile settings</button>}
+            {activeModal !== "personal" && <button type="button" className="pl-profile-back" onClick={() => openSettings("personal")}>← Back to profile settings</button>}
 
             {activeModal === "personal" && (
               <form onSubmit={savePreferences} className="space-y-4">
@@ -194,7 +244,7 @@ export const ProfileView: React.FC<ProfileViewProps> = ({
             {activeModal === "personal" && (
               <div className="pl-profile-settings">
                 {([["notifications", "Notifications"], ["privacy", "Login & security"], ["currency", "Currency"], ["platforms", "Preferred stores"]] as const).map(([id, label]) => (
-                  <button type="button" key={id} onClick={() => setActiveModal(id)}>{label}<ChevronRight size={16} /></button>
+                  <button type="button" key={id} onClick={() => openSettings(id)}>{label}<ChevronRight size={16} /></button>
                 ))}
                 <button type="button" onClick={() => { setActiveModal(null); onNavigateTab("dashboard"); }}>Browse categories<ChevronRight size={16} /></button>
               </div>
