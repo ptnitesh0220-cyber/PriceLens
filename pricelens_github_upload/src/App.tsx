@@ -279,11 +279,11 @@ const handleSetPriceAlert = (
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col">
+    <div className="pl-app-shell min-h-screen bg-slate-950 text-slate-100 font-sans antialiased flex flex-col">
       
       {/* Mobile Header Bar (Only visible on small screens when sidebar is hidden) */}
-      <div className="md:hidden flex items-center justify-between px-4 py-3 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800 sticky top-0 z-30">
-        <div className="flex items-center cursor-pointer" onClick={() => setActiveTab("dashboard")}>
+      <div className="pl-mobile-header md:hidden flex items-center justify-between px-4 py-3 bg-slate-950/95 backdrop-blur-xl border-b border-slate-800 sticky top-0 z-30">
+        <div className="pl-mobile-brand flex items-center cursor-pointer" onClick={() => setActiveTab("dashboard")}>
           <PriceLensLogo size="sm" showText={true} showTagline={false} />
         </div>
         <div className="flex items-center gap-2">
@@ -305,7 +305,7 @@ const handleSetPriceAlert = (
       </div>
 
       {/* Main Layout Container */}
-      <div className={`flex-1 flex w-full mx-auto ${activeTab === "profile" ? "pl-profile-layout" : "max-w-7xl"}`}>
+      <div className={`pl-app-layout flex-1 flex w-full mx-auto ${activeTab === "profile" ? "pl-profile-layout" : "max-w-7xl"}`}>
         
         {/* Sidebar */}
         <Sidebar
@@ -322,7 +322,7 @@ const handleSetPriceAlert = (
         />
 
         {/* Main Content View Container */}
-        <main className={`flex-1 min-w-0 overflow-y-auto ${
+        <main className={`pl-main flex-1 min-w-0 overflow-y-auto ${
           activeTab === "dashboard" || activeTab === "profile"
             ? "p-0 pb-24 sm:p-0 sm:pb-24"
             : "p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8"
@@ -425,7 +425,7 @@ const handleSetPriceAlert = (
 
       <nav
         aria-label="Main navigation"
-        className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-800 bg-slate-950/95 px-2 pt-2 backdrop-blur-xl md:hidden"
+        className="pl-mobile-nav fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-slate-800 bg-slate-950/95 px-2 pt-2 backdrop-blur-xl md:hidden"
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
         {[
