@@ -70,7 +70,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
         </div>
 
         {/* Live Camera Action Card */}
-        {activeTab !== "profile" && <div
+        <div
           className="relative rounded-2xl p-4 overflow-hidden cursor-pointer group"
           style={{
             background: "linear-gradient(135deg, rgba(168,85,247,0.12), rgba(6,182,212,0.06))",
@@ -99,7 +99,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           >
             Open Camera →
           </div>
-        </div>}
+        </div>
 
         {/* Navigation */}
         <nav className="flex-1 space-y-0.5">
