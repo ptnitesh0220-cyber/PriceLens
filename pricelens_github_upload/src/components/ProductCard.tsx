@@ -17,9 +17,9 @@ const PLATFORM_COLORS: Record<string, { accent: string; bg: string; border: stri
   Flipkart:   { accent: "#2874F0", bg: "rgba(40,116,240,0.08)",  border: "rgba(40,116,240,0.25)" },
   Myntra:     { accent: "#FF3F6C", bg: "rgba(255,63,108,0.08)",  border: "rgba(255,63,108,0.25)" },
   Croma:      { accent: "#00A651", bg: "rgba(0,166,81,0.08)",    border: "rgba(0,166,81,0.25)" },
-  Ajio:       { accent: "#9B59B6", bg: "rgba(155,89,182,0.08)",  border: "rgba(155,89,182,0.25)" },
+  Ajio:       { accent: "var(--pl-brand,#9B59B6)", bg: "rgba(var(--pl-accent-rgb,155,89,182),0.08)",  border: "rgba(var(--pl-accent-rgb,155,89,182),0.25)" },
   Meesho:     { accent: "#F43397", bg: "rgba(244,51,151,0.08)",  border: "rgba(244,51,151,0.25)" },
-  "Tata CLIQ":{ accent: "#A855F7", bg: "rgba(168,85,247,0.08)",  border: "rgba(168,85,247,0.25)" },
+  "Tata CLIQ":{ accent: "var(--pl-brand,#A855F7)", bg: "rgba(var(--pl-accent-rgb,168,85,247),0.08)",  border: "rgba(var(--pl-accent-rgb,168,85,247),0.25)" },
 };
 
 function StarRow({ rating }: { rating: number }) {
@@ -52,9 +52,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
   const [copied, setCopied] = useState(false);
 
   const platform = PLATFORM_COLORS[offer.platform] || {
-    accent: "#a855f7",
-    bg: "rgba(168,85,247,0.08)",
-    border: "rgba(168,85,247,0.2)",
+    accent: "var(--pl-brand,#a855f7)",
+    bg: "rgba(var(--pl-accent-rgb,168,85,247),0.08)",
+    border: "rgba(var(--pl-accent-rgb,168,85,247),0.2)",
   };
 
   const handleWishlist = () => { setSaved(!saved); onAddToWishlist(offer); };
