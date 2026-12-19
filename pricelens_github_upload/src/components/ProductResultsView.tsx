@@ -339,7 +339,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
           </div>
 
           {/* Cards grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="pl-product-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredOffers.map((offer) => (
               <ProductCard
                 key={offer.id}
