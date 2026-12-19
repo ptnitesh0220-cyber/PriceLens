@@ -27,12 +27,12 @@ interface ProductResultsViewProps {
 }
 
 const PLATFORM_COLORS: Record<string, string> = {
-  All: "#a855f7",
+  All: "var(--pl-brand,#a855f7)",
   Amazon: "#FF9900",
   Flipkart: "#2874F0",
   Myntra: "#FF3F6C",
   Croma: "#00A651",
-  Ajio: "#9B59B6",
+  Ajio: "var(--pl-brand,#9B59B6)",
 };
 
 export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
@@ -312,9 +312,9 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
                   <button key={p} onClick={() => setPlatformFilter(p)}
                     className="px-3 py-1 rounded-full text-[11px] font-bold transition-all"
                     style={{
-                      background: isActive ? `${color}22` : "rgba(var(--pl-line-rgb,255,255,255),0.04)",
+                      background: isActive ? `color-mix(in srgb, ${color} 13.333%, transparent)` : "rgba(var(--pl-line-rgb,255,255,255),0.04)",
                       color: isActive ? color : "var(--pl-muted,#64748b)",
-                      border: isActive ? `1px solid ${color}55` : "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)",
+                      border: isActive ? `1px solid color-mix(in srgb, ${color} 33.333%, transparent)` : "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)",
                     }}>
                     {p}
                   </button>
