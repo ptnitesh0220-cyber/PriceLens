@@ -20,26 +20,26 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
 
       {/* Header */}
       <div className="relative overflow-hidden p-6 rounded-3xl"
-        style={{ background: "linear-gradient(135deg, rgba(168,85,247,0.08), rgba(13,13,26,1))", border: "1px solid rgba(168,85,247,0.2)" }}>
+        style={{ background: "linear-gradient(135deg, rgba(var(--pl-accent-rgb,168,85,247),0.08), rgba(var(--pl-surface-rgb,13,13,26),1))", border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.2)" }}>
         <div className="absolute top-0 right-0 w-48 h-48 pointer-events-none"
-          style={{ background: "radial-gradient(circle, rgba(168,85,247,0.1), transparent 70%)" }} />
+          style={{ background: "radial-gradient(circle, rgba(var(--pl-accent-rgb,168,85,247),0.1), transparent 70%)" }} />
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-1" style={{ color: "#a855f7" }}>
+            <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider mb-1" style={{ color: "var(--pl-brand,#a855f7)" }}>
               <Bookmark className="w-4 h-4" /> Personal Collection
             </div>
             <h2 className="text-xl font-black text-white">Saved Wishlist</h2>
-            <p className="text-xs mt-0.5" style={{ color: "#64748b" }}>Track saved products and monitor price drops.</p>
+            <p className="text-xs mt-0.5" style={{ color: "var(--pl-muted,#64748b)" }}>Track saved products and monitor price drops.</p>
           </div>
           {wishlist.length > 0 && (
             <div className="flex gap-3">
-              <div className="text-center px-4 py-2 rounded-2xl" style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.07)" }}>
+              <div className="text-center px-4 py-2 rounded-2xl" style={{ background: "rgba(var(--pl-line-rgb,255,255,255),0.04)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)" }}>
                 <p className="text-xs font-black text-white">₹{totalValue.toLocaleString("en-IN")}</p>
-                <p className="text-[10px]" style={{ color: "#64748b" }}>Total Value</p>
+                <p className="text-[10px]" style={{ color: "var(--pl-muted,#64748b)" }}>Total Value</p>
               </div>
               <div className="text-center px-4 py-2 rounded-2xl" style={{ background: "rgba(52,211,153,0.06)", border: "1px solid rgba(52,211,153,0.2)" }}>
-                <p className="text-xs font-black" style={{ color: "#34d399" }}>₹{totalSaved.toLocaleString("en-IN")}</p>
-                <p className="text-[10px]" style={{ color: "#64748b" }}>Saved</p>
+                <p className="text-xs font-black" style={{ color: "var(--pl-success,#34d399)" }}>₹{totalSaved.toLocaleString("en-IN")}</p>
+                <p className="text-[10px]" style={{ color: "var(--pl-muted,#64748b)" }}>Saved</p>
               </div>
             </div>
           )}
@@ -48,17 +48,17 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
 
       {wishlist.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[340px] gap-5 text-center rounded-3xl"
-          style={{ background: "rgba(255,255,255,0.02)", border: "1px dashed rgba(168,85,247,0.2)" }}>
+          style={{ background: "rgba(var(--pl-line-rgb,255,255,255),0.02)", border: "1px dashed rgba(var(--pl-accent-rgb,168,85,247),0.2)" }}>
           <div className="relative">
-            <div className="absolute -inset-4 rounded-full" style={{ background: "radial-gradient(circle, rgba(168,85,247,0.1), transparent 70%)", animation: "pulseGlow 2.5s ease-in-out infinite" }} />
+            <div className="absolute -inset-4 rounded-full" style={{ background: "radial-gradient(circle, rgba(var(--pl-accent-rgb,168,85,247),0.1), transparent 70%)", animation: "pulseGlow 2.5s ease-in-out infinite" }} />
             <div className="w-16 h-16 rounded-2xl flex items-center justify-center relative"
-              style={{ background: "rgba(168,85,247,0.1)", border: "1px solid rgba(168,85,247,0.25)" }}>
-              <Heart className="w-8 h-8" style={{ color: "#a855f7" }} />
+              style={{ background: "rgba(var(--pl-accent-rgb,168,85,247),0.1)", border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.25)" }}>
+              <Heart className="w-8 h-8" style={{ color: "var(--pl-brand,#a855f7)" }} />
             </div>
           </div>
           <div>
             <h3 className="text-base font-black text-white mb-1">Your Wishlist is Empty</h3>
-            <p className="text-xs max-w-xs" style={{ color: "#475569" }}>Click the bookmark icon on any product card in comparison results to save items here.</p>
+            <p className="text-xs max-w-xs" style={{ color: "var(--pl-muted,#475569)" }}>Click the bookmark icon on any product card in comparison results to save items here.</p>
           </div>
         </div>
       ) : (
@@ -72,7 +72,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
             return (
               <div key={item.id}
                 className="pl-wishlist-card group flex flex-col rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.02]"
-                style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
+                style={{ background: "rgba(var(--pl-line-rgb,255,255,255),0.03)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)" }}>
 
                 {/* Image */}
                 <div className="pl-product-photo relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
@@ -84,7 +84,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                   />
                   {/* Platform badge */}
                   <div className="pl-product-platform absolute top-2 left-2">
-                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold" style={{ background: "rgba(168,85,247,0.15)", color: "#c084fc", border: "1px solid rgba(168,85,247,0.25)" }}>
+                    <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold" style={{ background: "rgba(var(--pl-accent-rgb,168,85,247),0.15)", color: "var(--pl-accent-text,#c084fc)", border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.25)" }}>
                       {item.product.platform}
                     </span>
                   </div>
@@ -92,7 +92,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                   <button onClick={() => onRemoveItem(item.id)}
                     aria-label="Remove item from wishlist"
                     className="pl-wishlist-remove absolute top-2 right-2 p-1.5 rounded-xl transition-all opacity-0 group-hover:opacity-100"
-                    style={{ background: "rgba(13,13,26,0.85)", border: "1px solid rgba(244,63,94,0.3)", color: "#f87171" }}>
+                    style={{ background: "rgba(var(--pl-surface-rgb,13,13,26),0.85)", border: "1px solid rgba(244,63,94,0.3)", color: "var(--pl-danger,#f87171)" }}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
@@ -101,16 +101,16 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                 <div className="pl-product-details p-4 flex flex-col gap-3 flex-1">
                   <div>
                     <h4 className="text-xs font-bold text-white line-clamp-2 leading-snug">{item.product.title}</h4>
-                    <p className="text-[10px] mt-1" style={{ color: "#475569" }}>Saved {new Date(item.addedAt).toLocaleDateString()}</p>
+                    <p className="text-[10px] mt-1" style={{ color: "var(--pl-muted,#475569)" }}>Saved {new Date(item.addedAt).toLocaleDateString()}</p>
                   </div>
 
-                  <div className="pl-wishlist-price flex items-end justify-between" style={{ borderTop: "1px solid rgba(255,255,255,0.05)", paddingTop: "10px" }}>
+                  <div className="pl-wishlist-price flex items-end justify-between" style={{ borderTop: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.05)", paddingTop: "10px" }}>
                     <div>
-                      <p className="text-[10px] font-medium mb-0.5" style={{ color: "#64748b" }}>Current Price</p>
+                      <p className="text-[10px] font-medium mb-0.5" style={{ color: "var(--pl-muted,#64748b)" }}>Current Price</p>
                       <div className="flex items-baseline flex-wrap sm:flex-nowrap gap-2">
                         <span className="text-lg font-black text-white">₹{item.product.price.toLocaleString("en-IN")}</span>
                         {originalPrice > item.product.price && (
-                          <span className="text-xs line-through" style={{ color: "#475569" }}>₹{originalPrice.toLocaleString("en-IN")}</span>
+                          <span className="text-xs line-through" style={{ color: "var(--pl-muted,#475569)" }}>₹{originalPrice.toLocaleString("en-IN")}</span>
                         )}
                       </div>
                     </div>
@@ -118,7 +118,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                       <span className="flex items-center gap-1 text-[11px] font-black px-2 py-1 rounded-lg"
                         style={{
                           background: priceWentDown ? "rgba(52,211,153,0.1)" : "rgba(248,113,113,0.1)",
-                          color: priceWentDown ? "#34d399" : "#f87171",
+                          color: priceWentDown ? "var(--pl-success,#34d399)" : "var(--pl-danger,#f87171)",
                           border: `1px solid ${priceWentDown ? "rgba(52,211,153,0.2)" : "rgba(248,113,113,0.2)"}`,
                         }}>
                         {priceWentDown ? <TrendingDown className="w-3 h-3" /> : <TrendingUp className="w-3 h-3" />}
@@ -130,12 +130,12 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                   <div className="pl-wishlist-actions grid grid-cols-2 gap-2">
                     <button onClick={() => onSetAlert(item)}
                       className="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
-                      style={{ background: "rgba(255,255,255,0.04)", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.07)" }}>
+                      style={{ background: "rgba(var(--pl-line-rgb,255,255,255),0.04)", color: "var(--pl-muted,#94a3b8)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)" }}>
                       <Bell className="w-3.5 h-3.5" /> Alert
                     </button>
                     <a href={item.product.productUrl} target="_blank" rel="noopener noreferrer"
                       className="py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition hover:opacity-90"
-                      style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)", color: "#fff" }}>
+                      style={{ background: "linear-gradient(135deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7))", color: "#fff" }}>
                       Visit <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
