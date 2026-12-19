@@ -105,6 +105,7 @@ export interface TrendingItem {
   lowestPrice: number;
   originalPrice: number;
   bestPlatform: string;
+  productUrl?: string | null;
   discountPct: number;
 }
 
