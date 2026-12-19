@@ -1,6 +1,6 @@
 import React, { lazy, Suspense, useState, useEffect } from "react";
 import { onAuthStateChanged } from "firebase/auth";
-import { auth, fetchUserProfileFromFirestore, fetchFirestoreWishlist, fetchFirestoreSearchHistory, fetchFirestorePriceAlerts, logoutFirebase } from "./lib/firebase";
+import { auth, fetchUserProfileFromFirestore, formatUserProfile, logoutFirebase } from "./lib/firebase";
 import { 
   PriceLensLogo 
 } from "./components/PriceLensLogo";
@@ -34,7 +34,8 @@ import {
   removeFromWishlist, 
   getPriceAlerts, 
   addPriceAlert, 
-  removePriceAlert
+  removePriceAlert,
+  startUserDataSync
 } from "./lib/storage";
 import { apiUrl } from "./lib/api-url";
 
@@ -81,6 +82,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
+  const [syncError, setSyncError] = useState(false);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
 
@@ -106,64 +108,58 @@ export default function App() {
     }
   }, []);
 
-  useEffect(() => {
-    // Load local stored user & state first
-    const currentUser = getUser();
-    setUser(currentUser);
-    if (!currentUser) {
-      setAuthOpen(true);
-    }
-    setSearchHistory(getSearchHistory());
-    setWishlist(getWishlist());
-    setPriceAlerts(getPriceAlerts());
-
-    // Listen to Firebase Auth state
-    const unsubscribe = onAuthStateChanged(auth, async (fbUser) => {
-      if (fbUser) {
-        // Fetch user profile from Firestore
-        const [profile, fsWishlist, fsHistory, fsAlerts] = await Promise.all([
-          fetchUserProfileFromFirestore(fbUser.uid),
-          fetchFirestoreWishlist(fbUser.uid),
-          fetchFirestoreSearchHistory(fbUser.uid),
-          fetchFirestorePriceAlerts(fbUser.uid),
-        ]);
-        if (profile) {
-          setUser(profile);
-          saveUser(profile);
-          setAuthOpen(false);
-        }
-
-        if (fsWishlist.length > 0) setWishlist(fsWishlist);
-        if (fsHistory.length > 0) setSearchHistory(fsHistory);
-        if (fsAlerts.length > 0) setPriceAlerts(fsAlerts);
-      } else {
-        const storedUser = getUser();
-        if (!storedUser) {
-          setUser(null);
-          setAuthOpen(true);
-        }
-      }
-    });
-
-    // Fetch trending items from server
-    fetch(apiUrl("/api/trending-products"))
-      .then((res) => res.json())
-      .then((data) => {
-        if (Array.isArray(data)) setTrending(data);
-      })
-      .catch(() => {});
-
-    return () => unsubscribe();
-  }, []);
-
   const refreshUserData = () => {
     setSearchHistory(getSearchHistory());
     setWishlist(getWishlist());
     setPriceAlerts(getPriceAlerts());
   };
+  useEffect(() => {
+    let disposed = false;
+    const unsubscribe = onAuthStateChanged(auth, async fbUser => {
+      if (disposed) return;
+      const previous = getUser();
+      if (fbUser) {
+        const profile = previous?.id === fbUser.uid ? previous : formatUserProfile(fbUser);
+        saveUser(profile,false);
+        setUser(profile);
+        setAuthOpen(false);
+        if (previous?.id !== profile.id) {
+          setAnalysisResult(null); setCurrentImage(null); setIsScanning(false); setActiveTab("dashboard");
+        }
+        refreshUserData();
+        const remote = await fetchUserProfileFromFirestore(fbUser.uid);
+        if (!disposed && remote && auth.currentUser?.uid === fbUser.uid && getUser()?.id === fbUser.uid) {
+          saveUser(remote,false);
+          setUser(remote);
+        }
+      } else if (previous?.id === "user_pricelens_01") {
+        setUser(previous);
+        refreshUserData();
+      } else {
+        logoutUser();
+        setUser(null);
+        refreshUserData();
+        setAnalysisResult(null); setCurrentImage(null); setIsScanning(false); setActiveTab("dashboard");
+        setAuthOpen(true);
+      }
+    });
+    fetch(apiUrl("/api/trending-products"))
+      .then(res => res.json())
+      .then(data => { if (!disposed && Array.isArray(data)) setTrending(data); })
+      .catch(() => {});
+    return () => { disposed = true; unsubscribe(); };
+  }, []);
+
+  useEffect(() => {
+    setSyncError(false);
+    if (user?.id && auth.currentUser?.uid === user.id) {
+      return startUserDataSync(user.id,refreshUserData,setSyncError);
+    }
+  }, [user?.id]);
 
   // Perform Product Analysis API request
   const performAnalysis = async (image: string | null, query?: string) => {
+    const analysisOwner = getUser()?.id;
     setCurrentImage(image);
     setIsScanning(true);
     setAnalysisResult(null);
@@ -184,6 +180,7 @@ export default function App() {
 
       // Wait a minimum time so user experiences the scanning animation steps
       setTimeout(() => {
+        if (getUser()?.id !== analysisOwner) return;
         setIsScanning(false);
         if (data && Array.isArray(data.offers)) {
           setAnalysisResult(data);
@@ -267,6 +264,8 @@ const handleSetPriceAlert = (
     await logoutFirebase();
     logoutUser();
     setUser(null);
+    refreshUserData();
+    setAnalysisResult(null); setCurrentImage(null); setIsScanning(false); setActiveTab("dashboard");
     setAuthOpen(true);
   };
 
@@ -328,6 +327,7 @@ const handleSetPriceAlert = (
             : "p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8"
         }`}>
           
+          {syncError && <div role="status" className="mx-4 my-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-500">Account sync unavailable. Changes are saved on this device and will retry automatically.</div>}
           <Suspense fallback={
             <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Loading view">
               <span className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
@@ -460,8 +460,10 @@ const handleSetPriceAlert = (
             isOpen={authOpen}
             onClose={() => setAuthOpen(false)}
             onLoginSuccess={(loggedUser) => {
-              saveUser(loggedUser);
+              if (loggedUser.id !== "user_pricelens_01" && auth.currentUser?.uid !== loggedUser.id) return;
+              saveUser(loggedUser,false);
               setUser(loggedUser);
+              setAuthOpen(false);
               refreshUserData();
             }}
           />
