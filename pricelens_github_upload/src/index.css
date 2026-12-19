@@ -383,8 +383,8 @@ html[data-appearance="light"] .pl-profile-success { color: #08734f; }
   .pl-trending-card h3 { font-size: 12px; min-height: 32px; }
   .pl-trending-card .text-lg { font-size: 15px; }
   .pl-trending-card > div:last-child { padding: 0 8px 8px; }
-  .pl-trending-card > div:last-child button { font-size: 11px; padding-block: 9px; gap: 4px; min-height: 38px; }
-  .pl-trending-card > div:last-child button svg { width: 13px; height: 13px; flex: none; }
+  .pl-trending-card .pl-trending-store { font-size: 11px; padding-block: 9px; gap: 4px; min-height: 38px; }
+  .pl-trending-card .pl-trending-store svg { width: 13px; height: 13px; flex: none; }
   .pl-home-latest, .pl-home-watch { padding: 12px; border-radius: 12px; gap: 10px; }
   .pl-home-latest h3 { font-size: 15px; }
   .pl-home-latest > button, .pl-home-watch > button { font-size: 12px; min-height: 40px; padding: 9px 12px; }
@@ -502,7 +502,7 @@ html[data-appearance="light"] .pl-home-hero-copy h1, html[data-appearance="light
 html[data-appearance="light"] .pl-home-hero-copy h1 .text-transparent { color:#b91c1c; background:none; }
 html[data-appearance="light"] .pl-hero-description { color:#525252; }
 html[data-appearance="light"] .pl-hero-badge { color:#b91c1c; background:#fff7f7; border-color:#f1c6c6; }
-html[data-appearance="light"] .pl-hero-buttons button:first-child, html[data-appearance="light"] .pl-home-search-submit, html[data-appearance="light"] .pl-trending-card > div:last-child button { background:#dc2626; color:white; border-color:#dc2626; box-shadow:none; }
+html[data-appearance="light"] .pl-hero-buttons button:first-child, html[data-appearance="light"] .pl-home-search-submit, html[data-appearance="light"] .pl-trending-card .pl-trending-store { background:#dc2626; color:white; border-color:#dc2626; box-shadow:none; }
 html[data-appearance="light"] .pl-hero-buttons button:last-child { background:#fff; color:#b91c1c; border:1px solid #dc2626; }
 html[data-appearance="light"] .pl-home-search-box { border-color:#ddd; box-shadow:none; }
 html[data-appearance="light"] .pl-home-search-camera, html[data-appearance="light"] .pl-home-categories > button > span:first-child, html[data-appearance="light"] .pl-home-shortcut > div { background:#fee2e2; color:#b91c1c; border-color:#f4c9c9; }
