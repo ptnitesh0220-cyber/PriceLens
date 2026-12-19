@@ -49,14 +49,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
     <aside
       className={`pricelens-sidebar w-64 hidden md:flex flex-col justify-between h-screen sticky top-0 shrink-0 select-none ${activeTab === "profile" ? "pl-profile-sidebar" : ""}`}
       style={{
-        background: "rgba(10,8,20,0.95)",
-        borderRight: "1px solid rgba(168,85,247,0.12)",
+        background: "rgba(var(--pl-surface-rgb,10,8,20),0.95)",
+        borderRight: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.12)",
         backdropFilter: "blur(20px)",
       }}
     >
       {/* Subtle grid bg */}
       <div className="absolute inset-0 pointer-events-none opacity-30" style={{
-        backgroundImage: "linear-gradient(rgba(168,85,247,0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.05) 1px, transparent 1px)",
+        backgroundImage: "linear-gradient(rgba(var(--pl-accent-rgb,168,85,247),0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--pl-accent-rgb,168,85,247),0.05) 1px, transparent 1px)",
         backgroundSize: "32px 32px",
       }} />
 
@@ -73,8 +73,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
         <div
           className="relative rounded-2xl p-4 overflow-hidden cursor-pointer group"
           style={{
-            background: "linear-gradient(135deg, rgba(168,85,247,0.12), rgba(6,182,212,0.06))",
-            border: "1px solid rgba(168,85,247,0.25)",
+            background: "linear-gradient(135deg, rgba(var(--pl-accent-rgb,168,85,247),0.12), rgba(var(--pl-accent-rgb,6,182,212),0.06))",
+            border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.25)",
           }}
           onClick={onOpenCamera}
         >
@@ -85,17 +85,17 @@ export const Sidebar: React.FC<SidebarProps> = ({
 
           <div className="flex items-center gap-2 mb-1.5">
             <div className="w-7 h-7 rounded-xl flex items-center justify-center"
-              style={{ background: "linear-gradient(135deg, #a855f7, #06b6d4)" }}>
+              style={{ background: "linear-gradient(135deg, var(--pl-brand,#a855f7), var(--pl-brand,#06b6d4))" }}>
               <Camera className="w-3.5 h-3.5 text-white" />
             </div>
             <span className="text-xs font-black text-white">PriceLens Scanner</span>
           </div>
-          <p className="text-[10px] leading-relaxed mb-2.5" style={{ color: "rgba(203,213,225,0.6)" }}>
+          <p className="text-[10px] leading-relaxed mb-2.5" style={{ color: "rgba(var(--pl-muted-rgb,203,213,225),0.6)" }}>
             Scan any product to compare store prices.
           </p>
           <div
             className="w-full py-1.5 rounded-xl text-center text-xs font-black text-white transition-all group-hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, #7c3aed, #a855f7)" }}
+            style={{ background: "linear-gradient(135deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7))" }}
           >
             Open Camera →
           </div>
@@ -113,15 +113,15 @@ export const Sidebar: React.FC<SidebarProps> = ({
                 onClick={() => setActiveTab(item.id)}
                 className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-semibold transition-all duration-200 group relative"
                 style={{
-                  background: isActive ? "rgba(168,85,247,0.12)" : "transparent",
-                  color: isActive ? "#e9d5ff" : "rgba(148,163,184,0.8)",
-                  borderLeft: isActive ? "2px solid #a855f7" : "2px solid transparent",
+                  background: isActive ? "rgba(var(--pl-accent-rgb,168,85,247),0.12)" : "transparent",
+                  color: isActive ? "var(--pl-accent-text,#e9d5ff)" : "rgba(var(--pl-muted-rgb,148,163,184),0.8)",
+                  borderLeft: isActive ? "2px solid var(--pl-brand,#a855f7)" : "2px solid transparent",
                 }}
               >
                 <div className="flex items-center gap-3">
                   <Icon
                     className="w-4 h-4 transition-colors"
-                    style={{ color: isActive ? "#c084fc" : undefined }}
+                    style={{ color: isActive ? "var(--pl-accent-text,#c084fc)" : undefined }}
                   />
                   <span>{item.label}</span>
                 </div>
@@ -130,14 +130,14 @@ export const Sidebar: React.FC<SidebarProps> = ({
                     <span
                       className="px-1.5 py-0.5 rounded-full text-[10px] font-black"
                       style={{
-                        background: isActive ? "rgba(168,85,247,0.3)" : "rgba(255,255,255,0.06)",
-                        color: isActive ? "#e9d5ff" : "#64748b",
+                        background: isActive ? "rgba(var(--pl-accent-rgb,168,85,247),0.3)" : "rgba(var(--pl-line-rgb,255,255,255),0.06)",
+                        color: isActive ? "var(--pl-accent-text,#e9d5ff)" : "var(--pl-muted,#64748b)",
                       }}
                     >
                       {item.count}
                     </span>
                   )}
-                  {isActive && <ChevronRight className="w-3 h-3" style={{ color: "#a855f7" }} />}
+                  {isActive && <ChevronRight className="w-3 h-3" style={{ color: "var(--pl-brand,#a855f7)" }} />}
                 </div>
               </button>
             );
@@ -148,13 +148,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       {/* Footer */}
       <div
         className="relative z-10 p-4"
-        style={{ borderTop: "1px solid rgba(168,85,247,0.1)" }}
+        style={{ borderTop: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.1)" }}
       >
         {hasResults && activeTab !== "profile" && (
           <button
             onClick={() => setActiveTab("results")}
             className="w-full flex items-center justify-center gap-2 py-2 mb-3 rounded-xl text-xs font-bold transition-all hover:opacity-90"
-            style={{ background: "linear-gradient(135deg, rgba(6,182,212,0.15), rgba(59,130,246,0.1))", color: "#67e8f9", border: "1px solid rgba(6,182,212,0.2)" }}
+            style={{ background: "linear-gradient(135deg, rgba(var(--pl-accent-rgb,6,182,212),0.15), rgba(59,130,246,0.1))", color: "var(--pl-accent-text,#67e8f9)", border: "1px solid rgba(var(--pl-accent-rgb,6,182,212),0.2)" }}
           >
             <Zap className="w-3.5 h-3.5" />
             View Active Results
