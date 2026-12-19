@@ -10,17 +10,7 @@ import {
   User as FirebaseUser,
   updateProfile
 } from "firebase/auth";
-import {
-  initializeFirestore,
-  doc,
-  getDoc,
-  setDoc,
-  collection,
-  getDocsFromServer,
-  onSnapshot,
-  writeBatch,
-  deleteDoc
-} from "firebase/firestore";
+import type { Firestore } from "firebase/firestore";
 import { UserProfile, SearchHistoryItem, WishlistItem, PriceAlert } from "../types";
 
 // Firebase config is read from Vite env vars (see .env.example).
@@ -52,8 +42,20 @@ const app = initializeApp(firebaseConfig);
 // Initialize Firebase Auth
 export const auth = getAuth(app);
 
-// Initialize Firestore (default database unless VITE_FIREBASE_FIRESTORE_DATABASE_ID is set)
-export const db = initializeFirestore(app, { ignoreUndefinedProperties: true }, firestoreDatabaseId || undefined);
+// Load the heavier Firestore SDK only when the authenticated account needs it.
+type FirestoreContext = { sdk: typeof import("firebase/firestore"); db: Firestore };
+let firestoreContext: FirestoreContext | undefined;
+let firestoreLoading: Promise<FirestoreContext> | undefined;
+function getFirestoreContext(): Promise<FirestoreContext> {
+  if (firestoreContext) return Promise.resolve(firestoreContext);
+  if (!firestoreLoading) {
+    firestoreLoading = import("firebase/firestore").then(sdk => {
+      firestoreContext = { sdk, db: sdk.initializeFirestore(app, { ignoreUndefinedProperties: true }, firestoreDatabaseId || undefined) };
+      return firestoreContext;
+    }).catch(error => { firestoreLoading = undefined; throw error; });
+  }
+  return firestoreLoading;
+}
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -80,6 +82,8 @@ export function formatUserProfile(fbUser: FirebaseUser, customName?: string): Us
 // Ensure User Profile document exists in Firestore
 export async function syncUserProfileToFirestore(profile: UserProfile): Promise<void> {
   try {
+    const { sdk: { doc, setDoc }, db } = await getFirestoreContext();
+    requireOwner(profile.id);
     const userRef = doc(db, "users", profile.id);
     await setDoc(userRef, profile, { merge: true });
   } catch (err) {
@@ -89,6 +93,8 @@ export async function syncUserProfileToFirestore(profile: UserProfile): Promise<
 
 export async function fetchUserProfileFromFirestore(userId: string): Promise<UserProfile | null> {
   try {
+    const { sdk: { doc, getDoc }, db } = await getFirestoreContext();
+    requireOwner(userId);
     const userRef = doc(db, "users", userId);
     const snap = await getDoc(userRef);
     if (snap.exists()) {
@@ -160,12 +166,16 @@ function cloudSafe<T>(value: T): T {
 }
 export async function readCloudItems<K extends CloudCollection>(userId: string, name: K): Promise<CloudItems[K][]> {
   requireOwner(userId);
+  const { sdk: { getDocsFromServer, collection }, db } = await getFirestoreContext();
+  requireOwner(userId);
   const snap = await getDocsFromServer(collection(db, "users", userId, name));
   requireOwner(userId);
   return snap.docs.map(d => ({ ...d.data(), id: d.id } as CloudItems[K]));
 }
 export function watchCloudItems<K extends CloudCollection>(userId: string, name: K, receive: (items: CloudItems[K][]) => void, fail: (error: unknown) => void) {
   requireOwner(userId);
+  if (!firestoreContext) throw new Error("Firestore must be loaded before subscribing");
+  const { sdk: { onSnapshot, collection }, db } = firestoreContext;
   return onSnapshot(collection(db, "users", userId, name), { includeMetadataChanges: true }, snap => {
     if (auth.currentUser?.uid !== userId || (snap.metadata.fromCache && !snap.metadata.hasPendingWrites)) return;
     receive(snap.docs.map(d => ({ ...d.data(), id: d.id } as CloudItems[K])));
@@ -173,14 +183,19 @@ export function watchCloudItems<K extends CloudCollection>(userId: string, name:
 }
 export async function writeCloudItem<K extends CloudCollection>(userId: string, name: K, item: CloudItems[K]): Promise<void> {
   requireOwner(userId);
+  const { sdk: { setDoc, doc }, db } = await getFirestoreContext();
+  requireOwner(userId);
   await setDoc(doc(db, "users", userId, name, item.id), cloudSafe(item));
 }
 export async function deleteCloudItem(userId: string, name: CloudCollection, id: string): Promise<void> {
+  requireOwner(userId);
+  const { sdk: { deleteDoc, doc }, db } = await getFirestoreContext();
   requireOwner(userId);
   await deleteDoc(doc(db, "users", userId, name, id));
 }
 export async function clearCloudHistory(userId: string): Promise<void> {
   const items = await readCloudItems(userId, "searchHistory");
+  const { sdk: { writeBatch, doc }, db } = await getFirestoreContext();
   for (let i = 0; i < items.length; i += 400) {
     requireOwner(userId);
     const batch = writeBatch(db);
