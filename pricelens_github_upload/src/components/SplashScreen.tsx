@@ -41,24 +41,24 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden select-none"
+      className="pl-splash fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden select-none"
       style={{
-        background: "linear-gradient(135deg, #080612 0%, #0d0a1f 50%, #060d1a 100%)",
+        background: "var(--pl-splash-background, linear-gradient(135deg, #080612 0%, #0d0a1f 50%, #060d1a 100%))",
         opacity: fadeOut ? 0 : 1,
         transition: "opacity 0.35s ease-out",
       }}
     >
       {/* Background grid */}
       <div className="absolute inset-0 pointer-events-none" style={{
-        backgroundImage: "linear-gradient(rgba(168,85,247,0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(168,85,247,0.04) 1px, transparent 1px)",
+        backgroundImage: "linear-gradient(rgba(var(--pl-accent-rgb,168,85,247),0.04) 1px, transparent 1px), linear-gradient(90deg, rgba(var(--pl-accent-rgb,168,85,247),0.04) 1px, transparent 1px)",
         backgroundSize: "48px 48px",
       }} />
 
       {/* Floating orbs */}
       <div className="absolute top-1/4 left-1/4 w-80 h-80 rounded-full pointer-events-none"
-        style={{ background: "radial-gradient(circle, rgba(168,85,247,0.18), transparent 70%)", animation: "pulseGlow 3s ease-in-out infinite" }} />
+        style={{ background: "radial-gradient(circle, rgba(var(--pl-accent-rgb,168,85,247),0.18), transparent 70%)", animation: "pulseGlow 3s ease-in-out infinite" }} />
       <div className="absolute bottom-1/4 right-1/4 w-64 h-64 rounded-full pointer-events-none"
-        style={{ background: "radial-gradient(circle, rgba(6,182,212,0.12), transparent 70%)", animation: "pulseGlow 3s ease-in-out infinite 1.5s" }} />
+        style={{ background: "radial-gradient(circle, rgba(var(--pl-accent-rgb,6,182,212),0.12), transparent 70%)", animation: "pulseGlow 3s ease-in-out infinite 1.5s" }} />
 
       {/* Rising particles */}
       {PARTICLES.map((p) => (
@@ -67,7 +67,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
             left: p.left,
             width: p.size,
             height: p.size,
-            background: `rgba(168,85,247,${p.opacity})`,
+            background: `rgba(var(--pl-accent-rgb,168,85,247),${p.opacity})`,
             animation: `particleFloat ${p.duration} ${p.delay} ease-in infinite`,
           }}
         />
@@ -78,7 +78,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
         {/* Logo with glow ring */}
         <div className="relative">
           <div className="absolute -inset-8 rounded-full pointer-events-none"
-            style={{ background: "radial-gradient(circle, rgba(168,85,247,0.35), transparent 70%)", animation: "pulseGlow 2s ease-in-out infinite" }} />
+            style={{ background: "radial-gradient(circle, rgba(var(--pl-accent-rgb,168,85,247),0.35), transparent 70%)", animation: "pulseGlow 2s ease-in-out infinite" }} />
           <PriceLensLogo size="xl" showText={true} showTagline={true} className="flex-col text-center" />
         </div>
 
@@ -90,12 +90,12 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ onComplete }) => {
 
         {/* Progress bar */}
         <div className="w-56 space-y-2">
-          <div className="w-full h-1 rounded-full overflow-hidden" style={{ background: "rgba(168,85,247,0.15)" }}>
+          <div className="w-full h-1 rounded-full overflow-hidden" style={{ background: "rgba(var(--pl-accent-rgb,168,85,247),0.15)" }}>
             <div className="h-full rounded-full transition-all duration-500 ease-out"
               style={{
                 width: `${progress}%`,
-                background: "linear-gradient(90deg, #7c3aed, #a855f7, #d946ef)",
-                boxShadow: "0 0 12px rgba(168,85,247,0.6)",
+                background: "linear-gradient(90deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7), var(--pl-brand-bright,#d946ef))",
+                boxShadow: "0 0 12px rgba(var(--pl-accent-rgb,168,85,247),0.6)",
               }}
             />
           </div>
