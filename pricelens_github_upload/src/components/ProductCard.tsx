@@ -67,7 +67,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <div
-      className="group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl"
+      className="pl-offer-card group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl"
       style={{
         background: offer.isBestPrice
           ? "linear-gradient(135deg, rgba(168,85,247,0.06), rgba(13,13,26,1))"
@@ -85,7 +85,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Best price shimmer banner */}
       {offer.isBestPrice && (
         <div
-          className="absolute top-3 left-4 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wide text-white shadow-lg"
+          className="pl-offer-best absolute top-3 left-4 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wide text-white shadow-lg"
           style={{
             background: "linear-gradient(135deg, #7c3aed, #a855f7, #d946ef)",
             backgroundSize: "200% 100%",
@@ -98,7 +98,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       )}
 
       {/* Action buttons */}
-      <div className="absolute top-3 right-3 z-10 flex items-center gap-1.5">
+      <div className="pl-offer-actions absolute top-3 right-3 z-10 flex items-center gap-1.5">
         <button
           onClick={handleCopyPrice}
           title="Copy price link"
@@ -134,7 +134,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       {/* Image */}
-      <div className="relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
+      <div className="pl-product-photo relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
         <img
           src={offer.imageUrl || productImage || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"}
           alt={offer.title}
@@ -142,7 +142,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-lg"
         />
         {/* Platform badge */}
-        <div className="absolute bottom-2 left-2">
+        <div className="pl-product-platform absolute bottom-2 left-2">
           <span
             className="px-2.5 py-1 rounded-xl text-[11px] font-bold backdrop-blur-md"
             style={{ background: platform.bg, color: platform.accent, border: `1px solid ${platform.border}` }}
@@ -153,23 +153,23 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       </div>
 
       {/* Details */}
-      <div className="p-5 flex-1 flex flex-col gap-3">
+      <div className="pl-product-details p-5 flex-1 flex flex-col gap-3">
         <div>
-          <p className="text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: platform.accent }}>{category}</p>
+          <p className="pl-offer-category text-[10px] font-bold uppercase tracking-wider mb-0.5" style={{ color: platform.accent }}>{category}</p>
           <h3 className="text-sm font-bold text-white line-clamp-2 leading-snug group-hover:text-purple-200 transition-colors">
             {offer.title}
           </h3>
         </div>
 
         {/* Stars + review count */}
-        <div className="flex items-center gap-2">
+        <div className="pl-offer-rating flex items-center gap-2">
           <StarRow rating={offer.rating} />
           <span className="text-[11px] font-bold" style={{ color: "#f59e0b" }}>{offer.rating}</span>
           <span className="text-[10px]" style={{ color: "#475569" }}>({offer.reviewCount.toLocaleString()})</span>
         </div>
 
         {/* Delivery & stock */}
-        <div className="py-2 space-y-1" style={{ borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <div className="pl-offer-delivery py-2 space-y-1" style={{ borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
           <div className="flex items-center gap-2">
             <Truck className="w-3.5 h-3.5 shrink-0" style={{ color: "#06b6d4" }} />
             <span className="text-[11px] truncate" style={{ color: "#94a3b8" }}>{offer.deliveryInfo}</span>
@@ -200,7 +200,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           href={offer.productUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="w-full py-2.5 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-95"
+          aria-label={`View on ${offer.platform}`}
+          className="pl-offer-store w-full py-2.5 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-95"
           style={{
             background: offer.isBestPrice
               ? "linear-gradient(135deg, #7c3aed, #a855f7)"
@@ -210,7 +211,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             boxShadow: offer.isBestPrice ? "0 0 20px rgba(168,85,247,0.25)" : undefined,
           }}
         >
-          View on {offer.platform}
+          <span className="pl-offer-store-full">View on {offer.platform}</span>
+          <span className="pl-offer-store-short">View store</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>
