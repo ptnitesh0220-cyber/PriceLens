@@ -14,9 +14,9 @@ function CircleProgress({ pct, size = 56 }: { pct: number; size?: number }) {
   const dash = circ * (pct / 100);
   return (
     <svg width={size} height={size} className="-rotate-90">
-      <circle cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={4} stroke="rgba(168,85,247,0.1)" />
+      <circle cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={4} stroke="rgba(var(--pl-accent-rgb,168,85,247),0.1)" />
       <circle cx={size/2} cy={size/2} r={r} fill="none" strokeWidth={4}
-        stroke={pct >= 100 ? "#34d399" : "#a855f7"}
+        stroke={pct >= 100 ? "var(--pl-success,#34d399)" : "var(--pl-brand,#a855f7)"}
         strokeDasharray={`${dash} ${circ}`}
         strokeLinecap="round"
         style={{ transition: "stroke-dasharray 0.5s ease" }}
