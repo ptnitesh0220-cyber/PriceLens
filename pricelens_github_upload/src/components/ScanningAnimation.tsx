@@ -15,17 +15,15 @@ const STEPS = [
 
 export const ScanningAnimation: React.FC<ScanningAnimationProps> = ({ imageUri }) => {
   const [currentStep, setCurrentStep] = useState(0);
-  const [visibleSteps, setVisibleSteps] = useState<number[]>([]);
+
 
   useEffect(() => {
+    let step = 0;
     const interval = setInterval(() => {
-      setCurrentStep((prev) => {
-        const next = prev < STEPS.length - 1 ? prev + 1 : prev;
-        setVisibleSteps((vs) => [...new Set([...vs, next])]);
-        return next;
-      });
+      step++;
+      setCurrentStep(step);
+      if (step >= STEPS.length - 1) clearInterval(interval);
     }, 900);
-    setVisibleSteps([0]);
     return () => clearInterval(interval);
   }, []);
 
@@ -54,11 +52,11 @@ export const ScanningAnimation: React.FC<ScanningAnimationProps> = ({ imageUri }
 
         {/* Purple scan beam */}
         <div
-          className="absolute inset-x-0 h-0.5 pointer-events-none"
+          className="pl-scan-beam absolute inset-x-0 h-0.5 pointer-events-none"
           style={{
             background: "linear-gradient(90deg, transparent, var(--pl-brand,#a855f7), var(--pl-brand-bright,#d946ef), var(--pl-brand,#a855f7), transparent)",
             boxShadow: "0 0 20px rgba(var(--pl-accent-rgb,168,85,247),0.8)",
-            animation: "scan 2s ease-in-out infinite",
+            animation: "plScanTransform 2s ease-in-out infinite",
           }}
         />
 
@@ -118,7 +116,7 @@ export const ScanningAnimation: React.FC<ScanningAnimationProps> = ({ imageUri }
         {STEPS.map((step, idx) => {
           const isDone = idx < currentStep;
           const isCurrent = idx === currentStep;
-          const isVisible = visibleSteps.includes(idx) || isDone || isCurrent;
+          const isVisible = isDone || isCurrent;
 
           return (
             <div
