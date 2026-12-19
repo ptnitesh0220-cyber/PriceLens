@@ -5,6 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#0d0d1a" />
     <title>PriceLens</title>
+    <script>
+      // Apply saved appearance before the first paint, including the splash screen.
+      try {
+        const saved = localStorage.getItem("pricelens-appearance");
+        const light = saved === "light" || (saved === "system" && !window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.dataset.appearance = light ? "light" : "dark";
+      } catch {}
+    </script>
+    <style>html[data-appearance="light"] { background: #fff; color-scheme: light; }</style>
   </head>
   <body>
     <div id="root"></div>
