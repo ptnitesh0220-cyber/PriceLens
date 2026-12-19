@@ -70,6 +70,8 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigateTab,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [showAllTrending, setShowAllTrending] = useState(false);
+  const featuredTrending = showAllTrending ? trending : trending.slice(0, 4);
 
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const searchInputRef = useRef<HTMLInputElement | null>(null);
@@ -122,7 +124,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         block: "start",
       });
     } else {
-      onSearch("Trending deals");
+      searchInputRef.current?.focus();
     }
   };
 
@@ -381,20 +383,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 </p>
               </div>
 
-              <button
-                type="button"
-                onClick={() => onSearch("Trending deals")}
-                className="inline-flex items-center gap-1 text-sm font-semibold text-violet-400 hover:text-violet-300"
-              >
-                View All
-                <ChevronRight className="h-4 w-4" />
-              </button>
+              {trending.length > 4 && (
+                <button
+                  type="button"
+                  aria-expanded={showAllTrending}
+                  aria-controls="trending-products"
+                  onClick={() => setShowAllTrending((expanded) => !expanded)}
+                  className="inline-flex items-center gap-1 text-sm font-semibold text-violet-400 hover:text-violet-300"
+                >
+                  {showAllTrending ? "Show Less" : "View All"}
+                  <ChevronRight className={`h-4 w-4 transition-transform ${showAllTrending ? "-rotate-90" : ""}`} />
+                </button>
+              )}
 
             </div>
 
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
+            <div id="trending-products" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
 
-              {trending.map((item) => {
+              {featuredTrending.map((item) => {
                 const savings = Math.max(
                   0,
                   item.originalPrice - item.lowestPrice
@@ -406,11 +412,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     className="pl-trending-card group overflow-hidden rounded-2xl border border-white/10 bg-[#151222] transition duration-300 hover:-translate-y-1 hover:border-violet-500/40"
                   >
 
-                    <button
-                      type="button"
-                      onClick={() => onSearch(item.name)}
-                      className="block w-full text-left"
-                    >
+                    <div className="pl-trending-summary block w-full text-left">
 
                       <div className="relative m-3 flex h-32 items-center justify-center overflow-hidden rounded-xl bg-white p-4 sm:h-44">
 
@@ -458,7 +460,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                       </div>
 
-                    </button>
+                    </div>
 
                     <div className="px-3 pb-3">
 
