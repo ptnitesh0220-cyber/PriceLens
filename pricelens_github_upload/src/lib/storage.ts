@@ -74,16 +74,20 @@ function mutate(name: CloudCollection, mutations: Mutation[]) {
   enqueue(uid,name,mutations);
 }
 
-export function startUserDataSync(uid: string, onChange: () => void, onStatus: (failed: boolean) => void): () => void {
+export function startUserDataSync(uid: string, onChange: () => void, onStatus: (errorCode: string | null) => void): () => void {
   let stopped = false;
   const running = new Set<CloudCollection>();
   const ready = new Set<CloudCollection>();
-  const errors = new Set<CloudCollection>();
+  const errors = new Map<CloudCollection, string>();
   const subscriptions = new Map<CloudCollection, () => void>();
   const valid = () => !stopped && isCloudOwner(uid);
-  const status = (name: CloudCollection, failed: boolean) => {
-    if (failed) errors.add(name); else errors.delete(name);
-    if (valid()) onStatus(errors.size > 0);
+  const status = (name: CloudCollection, error: unknown = null) => {
+    if (error) {
+      const raw = typeof error === "object" && error !== null && "code" in error ? String(error.code) : "";
+      const code = raw.replace(/^firestore\//, "");
+      errors.set(name, /^[a-z][a-z-]{1,50}$/.test(code) ? code : "unknown");
+    } else errors.delete(name);
+    if (valid()) onStatus(errors.values().next().value ?? null);
   };
   const receive = (name: CloudCollection, items: Item[]) => {
     if (!valid()) return;
@@ -117,7 +121,7 @@ export function startUserDataSync(uid: string, onChange: () => void, onStatus: (
           ready.delete(name);
           subscriptions.get(name)?.();
           subscriptions.delete(name);
-          status(name,true);
+          status(name,error);
         }));
       }
       while (valid()) {
@@ -129,14 +133,15 @@ export function startUserDataSync(uid: string, onChange: () => void, onStatus: (
         if (!valid()) return;
         put(outbox(uid,name),pending(uid,name).filter(m => m.token !== mutation.token));
       }
-      status(name,false);
+      if (ready.has(name)) status(name);
     } catch (error) {
       console.error("PriceLens account sync failed:",error);
-      status(name,true);
+      status(name,error);
     } finally { running.delete(name); }
   }
   const refresh = () => { for (const name of collections) void sync(name); };
   window.addEventListener("pricelens-sync-write",refresh);
+  window.addEventListener("pricelens-sync-retry",refresh);
   window.addEventListener("online",refresh);
   window.addEventListener("focus",refresh);
   const timer = window.setInterval(refresh,20000);
@@ -145,6 +150,7 @@ export function startUserDataSync(uid: string, onChange: () => void, onStatus: (
     stopped = true;
     window.clearInterval(timer);
     window.removeEventListener("pricelens-sync-write",refresh);
+    window.removeEventListener("pricelens-sync-retry",refresh);
     window.removeEventListener("online",refresh);
     window.removeEventListener("focus",refresh);
     for (const unsubscribe of subscriptions.values()) unsubscribe();
