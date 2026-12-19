@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
   ArrowLeft, Sparkles, RefreshCw,
   CheckCircle2, SlidersHorizontal, TrendingDown,
@@ -11,6 +11,7 @@ import { ScanningAnimation } from "./ScanningAnimation";
 interface ProductResultsViewProps {
   analysisResult: AnalysisResult | null;
   isScanning: boolean;
+  analysisError?: string | null;
   currentImage: string | null;
   onBack: () => void;
   onAddToWishlist: (offer: ProductOffer) => void;
@@ -36,7 +37,7 @@ const PLATFORM_COLORS: Record<string, string> = {
 };
 
 export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
-  analysisResult, isScanning, currentImage, onBack, onAddToWishlist,
+  analysisResult, isScanning, analysisError, currentImage, onBack, onAddToWishlist,
   onSetPriceAlert, wishlist, sortBy, setSortBy, platformFilter, setPlatformFilter, onNewSearch,
   onSearch, onImageSelected, onOpenCamera
 }) => {
@@ -73,14 +74,14 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
   const displayImage = currentImage || analysisResult?.imageUri ||
     "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80";
 
-  const filteredOffers = analysisResult?.offers ? [...analysisResult.offers]
+  const filteredOffers = useMemo(() => analysisResult?.offers ? [...analysisResult.offers]
     .filter((o) => platformFilter === "All" || o.platform === platformFilter)
     .sort((a, b) => {
       if (sortBy === "cheapest") return a.price - b.price;
       if (sortBy === "discount") return b.discountPct - a.discountPct;
       if (sortBy === "rating") return b.rating - a.rating;
       return 0;
-    }) : [];
+    }) : [], [analysisResult?.offers, platformFilter, sortBy]);
 
   const priceMin = analysisResult?.priceRange.min || 0;
   const priceMax = analysisResult?.priceRange.max || 0;
@@ -91,9 +92,10 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
   return (
     <div className="space-y-6 animate-in fade-in duration-300">
 
+      {analysisError && <div role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 p-3 text-sm text-red-500">{analysisError}</div>}
       {/* Persistent Sticky Top Search Option Bar */}
       <div
-        className="pl-results-search sticky top-0 z-20 backdrop-blur-xl p-3.5 sm:p-4 rounded-3xl space-y-3 transition-all"
+        className="pl-results-search sticky top-0 z-20 p-3.5 sm:p-4 rounded-3xl space-y-3 transition-all"
         style={{
           background: "linear-gradient(135deg, rgba(var(--pl-surface-rgb,18,11,36),0.96), rgba(var(--pl-surface-rgb,15,10,32),0.98))",
           border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.35)",
@@ -245,7 +247,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
               <div className="pl-results-product flex items-start gap-5 flex-1 min-w-0">
                 <div className="w-24 h-24 rounded-2xl bg-slate-950 overflow-hidden shrink-0 p-1.5"
                   style={{ border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.2)" }}>
-                  <img src={displayImage} alt={analysisResult.detectedProductName}
+                  <img decoding="async" src={displayImage} alt={analysisResult.detectedProductName}
                     className="w-full h-full object-cover rounded-xl" />
                 </div>
                 <div className="space-y-2 min-w-0">
