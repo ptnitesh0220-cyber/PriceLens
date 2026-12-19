@@ -159,13 +159,14 @@ export default function App() {
     }
   }, [user?.id]);
 
-  // Display results as soon as the real request finishes. Cancel superseded
-  // requests so rapid searches cannot overwrite newer results.
+  // Preserve the original scan presentation for fast responses without adding
+  // extra waiting to already-slow requests. Superseded searches stay cancelled.
   const performAnalysis = async (image: string | null, query?: string) => {
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
     const analysisOwner = getUser()?.id;
+    const scanStarted = performance.now();
     setCurrentImage(image);
     setIsScanning(true);
     setAnalysisError(null);
@@ -184,6 +185,19 @@ export default function App() {
       const data: AnalysisResult = await response.json();
       if (!isCurrent()) return;
       if (!Array.isArray(data?.offers)) throw new Error("Invalid product response");
+      const remaining = Math.max(0, 2400 - (performance.now() - scanStarted));
+      if (remaining > 0) {
+        await new Promise<void>(resolve => {
+          const done = () => {
+            clearTimeout(timer);
+            controller.signal.removeEventListener("abort", done);
+            resolve();
+          };
+          const timer = window.setTimeout(done, remaining);
+          controller.signal.addEventListener("abort", done, { once: true });
+        });
+      }
+      if (!isCurrent()) return;
       setAnalysisResult(data);
       try { addSearchHistory(data); refreshUserData(); }
       catch (error) { console.error("Unable to save search history:", error); }
