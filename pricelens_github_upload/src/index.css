@@ -276,7 +276,7 @@ html[data-appearance="light"] .pl-profile-success { color: #08734f; }
   .pl-home-hero-copy h1 { font-size: clamp(25px, 7vw, 34px); }
   .pl-home-shortcut { min-width: 0; padding: 12px; }
   .pl-trending-card { min-width: 0; }
-  .pl-trending-card > button > div:first-child { height: 112px; margin: 8px; padding: 8px; }
+  .pl-trending-card > .pl-trending-summary > div:first-child { height: 112px; margin: 8px; padding: 8px; }
   .pl-trending-card h3 { overflow-wrap: anywhere; }
   .pl-home-categories > * { min-width: 0; overflow-wrap: anywhere; }
   .pl-results-search { position: relative; top: auto; padding: 10px; }
@@ -316,7 +316,7 @@ html[data-appearance="light"] .pl-profile-success { color: #08734f; }
   .pl-profile-stats { gap: 8px; }
   .pl-profile-stat { padding: 8px; gap: 7px; }
   .pl-profile-stat .pl-profile-icon { width: 33px; }
-  .pl-trending-card > button > div:first-child { height: 90px; }
+  .pl-trending-card > .pl-trending-summary > div:first-child { height: 90px; }
 }
 
 
@@ -378,8 +378,8 @@ html[data-appearance="light"] .pl-profile-success { color: #08734f; }
   .pl-home-trending > div:first-child button { white-space: nowrap; font-size: 12px; }
   .pl-home-trending > div:last-child { gap: 9px; }
   .pl-trending-card { border-radius: 12px; }
-  .pl-trending-card > button > div:first-child { height: 118px; margin: 6px; padding: 7px; }
-  .pl-trending-card > button > div:last-child { padding: 0 9px 9px; }
+  .pl-trending-card > .pl-trending-summary > div:first-child { height: 118px; margin: 6px; padding: 7px; }
+  .pl-trending-card > .pl-trending-summary > div:last-child { padding: 0 9px 9px; }
   .pl-trending-card h3 { font-size: 12px; min-height: 32px; }
   .pl-trending-card .text-lg { font-size: 15px; }
   .pl-trending-card > div:last-child { padding: 0 8px 8px; }
