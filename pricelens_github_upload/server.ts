@@ -214,6 +214,8 @@ function generateRealisticOffers(productName: string, category: string) {
 // ----------------------------------------------------
 const liveCache = new Map<string, { at: number; data: any }>();
 const LIVE_CACHE_MS = 10 * 60 * 1000;
+const LIVE_CACHE_LIMIT = 200;
+const liveInFlight = new Map<string, Promise<any>>();
 
 function cleanStoreName(source: string): string {
   const s = (source || "Online Store").replace(/\.(in|com|co\.in)$/i, "").trim();
@@ -272,6 +274,18 @@ function mapShoppingResults(results: any[]) {
 }
 
 async function fetchLiveOffers(productName: string) {
+  const cacheKey = productName.toLowerCase().trim();
+  const cached = liveCache.get(cacheKey);
+  if (cached && Date.now() - cached.at < LIVE_CACHE_MS) return cached.data;
+  const existing = liveInFlight.get(cacheKey);
+  if (existing) return existing;
+  const pending = requestLiveOffers(productName);
+  liveInFlight.set(cacheKey, pending);
+  try { return await pending; }
+  finally { liveInFlight.delete(cacheKey); }
+}
+
+async function requestLiveOffers(productName: string) {
   const key = process.env.SERPAPI_KEY;
   if (!key || !key.trim()) return null;
   const cacheKey = productName.toLowerCase().trim();
@@ -292,7 +306,15 @@ async function fetchLiveOffers(productName: string) {
     }
     const json: any = await resp.json();
     const mapped = mapShoppingResults(json.shopping_results || []);
-    if (mapped) liveCache.set(cacheKey, { at: Date.now(), data: mapped });
+    if (mapped) {
+      liveCache.delete(cacheKey);
+      liveCache.set(cacheKey, { at: Date.now(), data: mapped });
+      while (liveCache.size > LIVE_CACHE_LIMIT) {
+        const oldest = liveCache.keys().next().value;
+        if (oldest === undefined) break;
+        liveCache.delete(oldest);
+      }
+    }
     return mapped;
   } catch (e) {
     console.error("SerpApi request failed:", e);
@@ -305,13 +327,7 @@ async function fetchLiveOffers(productName: string) {
 // ----------------------------------------------------
 
 // 1. API: Product Lens Search & AI Analysis
-app.post("/api/analyze-product", async (req, res) => {
-  try {
-    const { image, query, category: userCategory } = req.body;
-
-    if (!image && !query) {
-      return res.status(400).json({ error: "Please provide either an image or a search query." });
-    }
+async function analyzeProduct(image?: string, query?: string, userCategory?: string) {
 
     // First check if query matches real online product database catalog
     if (query && !process.env.SERPAPI_KEY) {
@@ -325,7 +341,7 @@ app.post("/api/analyze-product", async (req, res) => {
         const avg = Math.round(sortedOffers.reduce((s, o) => s + o.price, 0) / (sortedOffers.length || 1));
         const highestOriginal = Math.max(...sortedOffers.map(o => o.originalPrice || 0));
 
-        return res.json({
+        return {
           queryId: `catalog-${catalogMatch.id}-${Date.now()}`,
           detectedProductName: catalogMatch.name,
           detectedBrand: catalogMatch.brand,
@@ -337,7 +353,7 @@ app.post("/api/analyze-product", async (req, res) => {
           priceRange: { min, max, avg },
           totalSavings: Math.max(0, highestOriginal - min),
           timestamp: new Date().toISOString(),
-        });
+        };
       }
     }
 
@@ -430,7 +446,7 @@ Respond in JSON with the following structure:
     const priceSource = live ? "live" : "estimated";
     const queryId = `search-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
-    res.json({
+    return {
       queryId,
       detectedProductName,
       detectedBrand,
@@ -443,33 +459,62 @@ Respond in JSON with the following structure:
       priceRange,
       totalSavings,
       timestamp: new Date().toISOString(),
-    });
-  } catch (error: any) {
-    console.error("Product analysis error:", error);
-    res.status(500).json({ error: "Failed to analyze product. Please try again." });
+    };
+}
+
+
+const analysisCache = new Map<string, { at: number; data: Awaited<ReturnType<typeof analyzeProduct>> }>();
+const analysisInFlight = new Map<string, Promise<Awaited<ReturnType<typeof analyzeProduct>>>>();
+const ANALYSIS_CACHE_MS = 2 * 60 * 1000;
+app.post("/api/analyze-product", async (req,res) => {
+  try {
+    const { image, query, category } = req.body || {};
+    if ((!image && !query) || (image && typeof image !== "string") || (query && typeof query !== "string") || (category && typeof category !== "string")) {
+      return res.status(400).json({error:"Please provide either an image or a search query."});
+    }
+    // Only public, text-based searches are shared. Never cache uploaded photos.
+    const key = !image && query ? JSON.stringify([query.trim().toLowerCase(), category || ""]) : null;
+    let data;
+    if (key) {
+      const cached = analysisCache.get(key);
+      if (cached && Date.now() - cached.at < ANALYSIS_CACHE_MS) data = cached.data;
+      else {
+        let pending = analysisInFlight.get(key);
+        if (!pending) {
+          pending = analyzeProduct(undefined,query,category);
+          analysisInFlight.set(key,pending);
+        }
+        try {
+          data = await pending;
+          // Do not cache estimated fallback prices when the live service fails.
+          if (("priceSource" in data && data.priceSource === "live") || !process.env.SERPAPI_KEY) {
+            analysisCache.delete(key);
+            analysisCache.set(key,{at:Date.now(),data});
+            while(analysisCache.size > 150) {
+              const oldest = analysisCache.keys().next().value;
+              if (oldest === undefined) break;
+              analysisCache.delete(oldest);
+            }
+          }
+        } finally {
+          if (analysisInFlight.get(key) === pending) analysisInFlight.delete(key);
+        }
+      }
+    } else data = await analyzeProduct(image,query,category);
+    res.json({...data,queryId:`search-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:new Date().toISOString()});
+  } catch(error) {
+    console.error("Product analysis error:",error);
+    res.status(500).json({error:"Failed to analyze product. Please try again."});
   }
 });
 
 // 2. API: Trending Products
-app.get("/api/trending-products", async (req, res) => {
+app.get("/api/trending-products", (req, res) => {
+  // The catalog already contains an image for each item. Do not block the
+  // dashboard on eight external requests just to replace those images.
   const trending = dbManager.getTrendingProducts();
-
-  const updated = await Promise.all(
-    trending.map(async (item) => {
-      try {
-        const live = await fetchLiveOffers(item.name);
-
-        return {
-          ...item,
-          image: live?.imageUri || item.image
-        };
-      } catch {
-        return item;
-      }
-    })
-  );
-
-  res.json(updated);
+  res.set("Cache-Control", "public, max-age=120");
+  res.json(trending);
 });
 // 3. API: Search Catalog Products
 app.get("/api/products/search", (req, res) => {
@@ -641,7 +686,14 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.join(process.cwd(), "dist");
-    app.use(express.static(distPath));
+    app.use(express.static(distPath, {
+      setHeaders(res, filePath) {
+        // Vite assets have content-hashed filenames; HTML must stay revalidated.
+        if (filePath.startsWith(path.join(distPath, "assets") + path.sep)) {
+          res.setHeader("Cache-Control", "public, max-age=31536000, immutable");
+        }
+      }
+    }));
     app.get("*", (req, res) => {
       res.sendFile(path.join(distPath, "index.html"));
     });
