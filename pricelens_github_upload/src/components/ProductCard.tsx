@@ -70,13 +70,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       className="pl-offer-card group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl"
       style={{
         background: offer.isBestPrice
-          ? "linear-gradient(135deg, rgba(168,85,247,0.06), rgba(13,13,26,1))"
-          : "rgba(255,255,255,0.025)",
+          ? "linear-gradient(135deg, rgba(var(--pl-accent-rgb,168,85,247),0.06), rgba(var(--pl-surface-rgb,13,13,26),1))"
+          : "rgba(var(--pl-line-rgb,255,255,255),0.025)",
         border: offer.isBestPrice
-          ? `1px solid rgba(168,85,247,0.45)`
-          : "1px solid rgba(255,255,255,0.06)",
+          ? `1px solid rgba(var(--pl-accent-rgb,168,85,247),0.45)`
+          : "1px solid rgba(var(--pl-line-rgb,255,255,255),0.06)",
         boxShadow: offer.isBestPrice
-          ? "0 0 30px rgba(168,85,247,0.12)"
+          ? "0 0 30px rgba(var(--pl-accent-rgb,168,85,247),0.12)"
           : undefined,
         // Platform color left stripe
         borderLeft: `3px solid ${platform.accent}`,
@@ -87,10 +87,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <div
           className="pl-offer-best absolute top-3 left-4 z-10 flex items-center gap-1.5 px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wide text-white shadow-lg"
           style={{
-            background: "linear-gradient(135deg, #7c3aed, #a855f7, #d946ef)",
+            background: "linear-gradient(135deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7), var(--pl-brand-bright,#d946ef))",
             backgroundSize: "200% 100%",
             animation: "gradientShift 3s linear infinite",
-            boxShadow: "0 0 16px rgba(168,85,247,0.5)",
+            boxShadow: "0 0 16px rgba(var(--pl-accent-rgb,168,85,247),0.5)",
           }}
         >
           <Award className="w-3 h-3" /> Best Price
@@ -104,9 +104,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           title="Copy price link"
           className="p-1.5 rounded-xl backdrop-blur-md transition-all"
           style={{
-            background: "rgba(13,13,26,0.8)",
-            border: "1px solid rgba(255,255,255,0.08)",
-            color: copied ? "#34d399" : "#64748b",
+            background: "rgba(var(--pl-surface-rgb,13,13,26),0.8)",
+            border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)",
+            color: copied ? "var(--pl-success,#34d399)" : "var(--pl-muted,#64748b)",
           }}
         >
           {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
@@ -116,9 +116,9 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           title={saved ? "Saved" : "Save to Wishlist"}
           className="p-1.5 rounded-xl backdrop-blur-md transition-all"
           style={{
-            background: saved ? "rgba(244,63,94,0.2)" : "rgba(13,13,26,0.8)",
-            border: saved ? "1px solid rgba(244,63,94,0.4)" : "1px solid rgba(255,255,255,0.08)",
-            color: saved ? "#fb7185" : "#64748b",
+            background: saved ? "rgba(244,63,94,0.2)" : "rgba(var(--pl-surface-rgb,13,13,26),0.8)",
+            border: saved ? "1px solid rgba(244,63,94,0.4)" : "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)",
+            color: saved ? "var(--pl-danger,#fb7185)" : "var(--pl-muted,#64748b)",
           }}
         >
           <Bookmark className="w-3.5 h-3.5" style={{ fill: saved ? "currentColor" : "transparent" }} />
@@ -127,7 +127,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           onClick={() => onSetPriceAlert(offer)}
           title="Set Price Alert"
           className="p-1.5 rounded-xl backdrop-blur-md transition-all"
-          style={{ background: "rgba(13,13,26,0.8)", border: "1px solid rgba(255,255,255,0.08)", color: "#64748b" }}
+          style={{ background: "rgba(var(--pl-surface-rgb,13,13,26),0.8)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)", color: "var(--pl-muted,#64748b)" }}
         >
           <Bell className="w-3.5 h-3.5" />
         </button>
@@ -164,17 +164,17 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         {/* Stars + review count */}
         <div className="pl-offer-rating flex items-center gap-2">
           <StarRow rating={offer.rating} />
-          <span className="text-[11px] font-bold" style={{ color: "#f59e0b" }}>{offer.rating}</span>
-          <span className="text-[10px]" style={{ color: "#475569" }}>({offer.reviewCount.toLocaleString()})</span>
+          <span className="text-[11px] font-bold" style={{ color: "var(--pl-rating,#f59e0b)" }}>{offer.rating}</span>
+          <span className="text-[10px]" style={{ color: "var(--pl-muted,#475569)" }}>({offer.reviewCount.toLocaleString()})</span>
         </div>
 
         {/* Delivery & stock */}
-        <div className="pl-offer-delivery py-2 space-y-1" style={{ borderTop: "1px solid rgba(255,255,255,0.05)", borderBottom: "1px solid rgba(255,255,255,0.05)" }}>
+        <div className="pl-offer-delivery py-2 space-y-1" style={{ borderTop: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.05)", borderBottom: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.05)" }}>
           <div className="flex items-center gap-2">
-            <Truck className="w-3.5 h-3.5 shrink-0" style={{ color: "#06b6d4" }} />
-            <span className="text-[11px] truncate" style={{ color: "#94a3b8" }}>{offer.deliveryInfo}</span>
+            <Truck className="w-3.5 h-3.5 shrink-0" style={{ color: "var(--pl-brand,#06b6d4)" }} />
+            <span className="text-[11px] truncate" style={{ color: "var(--pl-muted,#94a3b8)" }}>{offer.deliveryInfo}</span>
           </div>
-          <p className="text-[10px] font-semibold" style={{ color: "#34d399" }}>✓ {offer.stockStatus}</p>
+          <p className="text-[10px] font-semibold" style={{ color: "var(--pl-success,#34d399)" }}>✓ {offer.stockStatus}</p>
         </div>
 
         {/* Price row */}
@@ -182,13 +182,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           <div className="flex items-baseline flex-wrap sm:flex-nowrap gap-2">
             <span className="text-xl font-black text-white">₹{offer.price.toLocaleString("en-IN")}</span>
             {offer.originalPrice > offer.price && (
-              <span className="text-xs line-through" style={{ color: "#475569" }}>₹{offer.originalPrice.toLocaleString("en-IN")}</span>
+              <span className="text-xs line-through" style={{ color: "var(--pl-muted,#475569)" }}>₹{offer.originalPrice.toLocaleString("en-IN")}</span>
             )}
           </div>
           {offer.discountPct > 0 && (
             <span
               className="flex items-center gap-0.5 px-2 py-0.5 rounded-lg text-xs font-black"
-              style={{ background: "rgba(16,185,129,0.1)", color: "#34d399", border: "1px solid rgba(16,185,129,0.2)" }}
+              style={{ background: "rgba(16,185,129,0.1)", color: "var(--pl-success,#34d399)", border: "1px solid rgba(16,185,129,0.2)" }}
             >
               <TrendingDown className="w-3 h-3" />{offer.discountPct}%
             </span>
@@ -204,11 +204,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           className="pl-offer-store w-full py-2.5 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-95"
           style={{
             background: offer.isBestPrice
-              ? "linear-gradient(135deg, #7c3aed, #a855f7)"
-              : "rgba(255,255,255,0.05)",
-            color: offer.isBestPrice ? "#fff" : "#94a3b8",
-            border: offer.isBestPrice ? "none" : "1px solid rgba(255,255,255,0.08)",
-            boxShadow: offer.isBestPrice ? "0 0 20px rgba(168,85,247,0.25)" : undefined,
+              ? "linear-gradient(135deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7))"
+              : "rgba(var(--pl-line-rgb,255,255,255),0.05)",
+            color: offer.isBestPrice ? "#fff" : "var(--pl-muted,#94a3b8)",
+            border: offer.isBestPrice ? "none" : "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)",
+            boxShadow: offer.isBestPrice ? "0 0 20px rgba(var(--pl-accent-rgb,168,85,247),0.25)" : undefined,
           }}
         >
           <span className="pl-offer-store-full">View on {offer.platform}</span>
