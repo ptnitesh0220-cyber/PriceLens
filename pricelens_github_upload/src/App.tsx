@@ -51,7 +51,6 @@ import {
 
 import { 
   Sparkles, 
-  Search, 
   Camera, 
   TrendingUp, 
   Award, 
@@ -61,7 +60,7 @@ import {
   Zap, 
   ShieldCheck, 
   Tag,
-  Home,
+  LayoutDashboard,
   History as HistoryIcon,
   Heart,
   Bell,
@@ -439,20 +438,20 @@ const handleSetPriceAlert = (
         style={{ paddingBottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
       >
         {[
-          { id: "dashboard", label: "Home", icon: Home },
-          { id: "results", label: "Compare", icon: Search },
+          { id: "dashboard", label: "Discover", icon: LayoutDashboard },
+          { id: "history", label: "Search History", icon: HistoryIcon },
           { id: "wishlist", label: "Wishlist", icon: Heart },
-          { id: "history", label: "History", icon: HistoryIcon },
+          { id: "alerts", label: "Price Alerts", icon: Bell },
           { id: "profile", label: "Profile", icon: UserRound },
         ].map(({ id, label, icon: Icon }) => {
-          const isActive = activeTab === id || (id === "dashboard" && activeTab === "dashboard");
+          const isActive = activeTab === id || (id === "dashboard" && activeTab === "results");
           return (
             <button
               key={id}
               type="button"
               aria-current={isActive ? "page" : undefined}
               onClick={() => setActiveTab(id)}
-              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl text-[10px] font-semibold transition ${
+              className={`flex min-h-12 flex-col items-center justify-center gap-1 rounded-xl whitespace-nowrap text-[9px] min-[360px]:text-[10px] font-semibold transition ${
                 isActive ? "text-cyan-300" : "text-slate-500 hover:text-slate-200"
               }`}
             >
