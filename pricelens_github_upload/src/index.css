@@ -561,34 +561,50 @@ html[data-appearance="light"] .pl-splash {
 html[data-appearance="light"] .pl-splash .text-slate-500 { color:#595959; }
 
 
-/* Shorter comparison cards on phones; keep both columns and all actions accessible. */
+/* Mobile comparison cards mirror the dashboard's compact product tiles. */
 @media (max-width: 767px) {
-  .pl-offer-card .pl-offer-actions { padding: 3px 4px; gap: 3px; }
-  .pl-offer-card .pl-offer-actions button { width: 30px; height: 30px; }
-  .pl-offer-card .pl-offer-best { top: 38px; padding: 2px 5px; }
+  .pl-offer-card .pl-offer-actions {
+    position: absolute; top: 4px; right: 4px;
+    padding: 0; gap: 3px;
+  }
+  .pl-offer-card .pl-offer-actions button { width: 28px; height: 28px; border-radius: 7px; }
+  .pl-offer-card .pl-offer-actions svg { width: 13px; height: 13px; }
+  .pl-offer-card .pl-offer-best { top: 5px; left: 4px; padding: 2px 4px; font-size: 8px; gap: 2px; }
+  .pl-offer-card .pl-offer-best svg { width: 9px; height: 9px; }
   .pl-offer-card .pl-product-photo {
     aspect-ratio: auto;
-    height: clamp(112px, 34vw, 152px);
+    height: clamp(120px, 35vw, 144px);
     flex: 0 0 auto;
-    padding: 18px 6px 23px;
+    padding: 31px 5px 21px;
   }
   .pl-offer-card .pl-product-platform { bottom: 3px; }
-  .pl-offer-card .pl-product-platform span { font-size: 9.5px; padding: 2px 4px; }
-  .pl-offer-card .pl-product-details { padding: 7px 8px 8px; gap: 5px; }
-  .pl-offer-card .pl-product-details h3 { line-height: 1.25; min-height: 2.5em; }
-  .pl-offer-card .pl-offer-category { margin-bottom: 2px; }
-  .pl-offer-card .pl-offer-rating { min-height: 14px; gap: 3px; }
-  .pl-offer-card .pl-offer-delivery {
-    display: flex; align-items: center; flex-wrap: wrap;
-    gap: 2px 5px; padding-block: 4px;
+  .pl-offer-card .pl-product-platform span {
+    font-size: 9.5px; padding: 2px 4px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
   }
-  .pl-offer-card .pl-offer-delivery > div { flex: 1 1 64px; min-width: 0; gap: 3px; }
-  .pl-offer-card .pl-offer-delivery > p { margin: 0; white-space: nowrap; font-size: 9px; }
-  .pl-offer-card .pl-offer-delivery svg { width: 12px; height: 12px; }
-  .pl-offer-card .pl-offer-price { gap: 3px; }
-  .pl-offer-card .pl-offer-store { margin-top: 0; min-height: 35px; padding-block: 6px; }
+  .pl-offer-card .pl-product-details { padding: 6px 7px 7px; gap: 4px; }
+  .pl-offer-card .pl-product-details h3 { line-height: 1.25; min-height: 2.5em; }
+  /* Category is already shown above the results and needn't repeat in each mobile tile. */
+  .pl-offer-card .pl-offer-category { display: none; }
+  .pl-offer-card .pl-offer-rating { min-height: 14px; gap: 3px; }
+  .pl-offer-card .pl-offer-rating > span { line-height: 1.1; }
+  .pl-offer-card .pl-offer-delivery {
+    display: flex; align-items: center; flex-wrap: nowrap;
+    gap: 3px; padding: 1px 0; border: 0 !important;
+    min-height: 14px;
+  }
+  .pl-offer-card .pl-offer-delivery > div { flex: 1 1 0; min-width: 0; gap: 3px; }
+  .pl-offer-card .pl-offer-delivery > p { margin: 0; white-space: nowrap; font-size: 9px; line-height: 1.2; max-width: 50%; overflow: hidden; text-overflow: ellipsis; }
+  .pl-offer-card .pl-offer-delivery span { font-size: 9px; line-height: 1.2; }
+  .pl-offer-card .pl-offer-delivery svg { width: 11px; height: 11px; }
+  .pl-offer-card .pl-offer-price { gap: 2px 4px; margin-top: 0; }
+  .pl-offer-card .pl-offer-price > div { gap: 3px; }
+  .pl-offer-card .pl-offer-price .text-xl { font-size: 15px; line-height: 1.2; }
+  .pl-offer-card .pl-offer-price > span { padding: 1px 3px; line-height: 1.1; }
+  .pl-offer-card .pl-offer-store { margin-top: auto; min-height: 34px; padding-block: 5px; }
 }
 @media (max-width: 360px) {
   .pl-offer-card .pl-product-details { padding-inline: 6px; }
-  .pl-offer-card .pl-offer-delivery > div { flex-basis: 54px; }
+  .pl-offer-card .pl-offer-best { top: 33px; }
+  .pl-offer-card .pl-product-photo { padding-top: 35px; }
 }
