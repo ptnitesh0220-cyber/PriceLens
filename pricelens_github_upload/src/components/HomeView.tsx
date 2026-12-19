@@ -5,6 +5,7 @@ import {
   Bell,
   Camera,
   ChevronRight,
+  ExternalLink,
   Gamepad2,
   Heart,
   Headphones,
@@ -52,6 +53,27 @@ const QUICK_CATEGORIES = [
 
 const formatPrice = (price: number) =>
   `₹${price.toLocaleString("en-IN")}`;
+
+// Catalog offers include the destination URL. Fall back to the named store's
+// own product search when older cached API responses don't have the field yet.
+function getTrendingStoreUrl(item: TrendingItem): string | null {
+  if (item.productUrl) {
+    try {
+      const url = new URL(item.productUrl);
+      if (url.protocol === "https:") return url.href;
+    } catch {}
+  }
+  const query = encodeURIComponent(item.name);
+  switch (item.bestPlatform.trim().toLowerCase()) {
+    case "amazon": return `https://www.amazon.in/s?k=${query}`;
+    case "flipkart": return `https://www.flipkart.com/search?q=${query}`;
+    case "croma": return `https://www.croma.com/search?q=${query}`;
+    case "myntra": return `https://www.myntra.com/${item.name.toLowerCase().trim().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}`;
+    case "ajio": return `https://www.ajio.com/search/?text=${query}`;
+    case "tata cliq": return `https://www.tatacliq.com/search?searchTerm=${query}`;
+    default: return null;
+  }
+}
 
 const heroImage = new URL(
   "../assets/images/premium-hero.webp",
@@ -401,6 +423,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <div id="trending-products" className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">
 
               {featuredTrending.map((item) => {
+                const storeUrl = getTrendingStoreUrl(item);
                 const savings = Math.max(
                   0,
                   item.originalPrice - item.lowestPrice
@@ -464,14 +487,26 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                     <div className="px-3 pb-3">
 
-                      <button
-                        type="button"
-                        onClick={() => onSearch(item.name)}
-                        className="flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/10 px-2 py-3 text-xs font-bold text-violet-300 transition hover:bg-violet-600 hover:text-white"
-                      >
-                        Compare Prices
-                        <ArrowRight className="h-4 w-4" />
-                      </button>
+                      {storeUrl ? (
+                        <a
+                          href={storeUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          aria-label={`View ${item.name} on ${item.bestPlatform} (opens in new tab)`}
+                          className="pl-trending-store flex w-full items-center justify-center gap-2 rounded-xl border border-violet-500/25 bg-violet-500/10 px-2 py-3 text-xs font-bold text-violet-300 transition hover:bg-violet-600 hover:text-white"
+                        >
+                          <span className="min-w-0 text-center">View on {item.bestPlatform}</span>
+                          <ExternalLink className="h-4 w-4 shrink-0" />
+                        </a>
+                      ) : (
+                        <button
+                          type="button"
+                          disabled
+                          className="pl-trending-store w-full rounded-xl border border-violet-500/25 bg-violet-500/10 px-2 py-3 text-xs font-bold text-violet-300 opacity-50 cursor-not-allowed"
+                        >
+                          Store unavailable
+                        </button>
+                      )}
 
                     </div>
 
