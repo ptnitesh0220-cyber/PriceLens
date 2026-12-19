@@ -67,7 +67,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
   return (
     <div
-      className="pl-offer-card group relative flex flex-col overflow-hidden rounded-3xl transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl"
+      className="pl-offer-card group relative flex flex-col overflow-hidden rounded-3xl transition-shadow duration-150 hover:shadow-lg"
       style={{
         background: offer.isBestPrice
           ? "linear-gradient(135deg, rgba(var(--pl-accent-rgb,168,85,247),0.06), rgba(var(--pl-surface-rgb,13,13,26),1))"
@@ -89,7 +89,6 @@ export const ProductCard: React.FC<ProductCardProps> = ({
           style={{
             background: "linear-gradient(135deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7), var(--pl-brand-bright,#d946ef))",
             backgroundSize: "200% 100%",
-            animation: "gradientShift 3s linear infinite",
             boxShadow: "0 0 16px rgba(var(--pl-accent-rgb,168,85,247),0.5)",
           }}
         >
@@ -102,7 +101,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <button
           onClick={handleCopyPrice}
           title="Copy price link"
-          className="p-1.5 rounded-xl backdrop-blur-md transition-all"
+          className="p-1.5 rounded-xl transition-all"
           style={{
             background: "rgba(var(--pl-surface-rgb,13,13,26),0.8)",
             border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)",
@@ -114,7 +113,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <button
           onClick={handleWishlist}
           title={saved ? "Saved" : "Save to Wishlist"}
-          className="p-1.5 rounded-xl backdrop-blur-md transition-all"
+          className="p-1.5 rounded-xl transition-all"
           style={{
             background: saved ? "rgba(244,63,94,0.2)" : "rgba(var(--pl-surface-rgb,13,13,26),0.8)",
             border: saved ? "1px solid rgba(244,63,94,0.4)" : "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)",
@@ -126,7 +125,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         <button
           onClick={() => onSetPriceAlert(offer)}
           title="Set Price Alert"
-          className="p-1.5 rounded-xl backdrop-blur-md transition-all"
+          className="p-1.5 rounded-xl transition-all"
           style={{ background: "rgba(var(--pl-surface-rgb,13,13,26),0.8)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.08)", color: "var(--pl-muted,#64748b)" }}
         >
           <Bell className="w-3.5 h-3.5" />
@@ -136,7 +135,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
       {/* Image */}
       <div className="pl-product-photo relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
         <img
-          src={offer.imageUrl || productImage || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"}
+          loading="lazy" decoding="async" src={offer.imageUrl || productImage || "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"}
           alt={offer.title}
           onError={(e) => { (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"; }}
           className="max-h-full max-w-full object-contain transition-transform duration-500 group-hover:scale-105 drop-shadow-lg"
