@@ -163,13 +163,13 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="pl-home-view min-h-screen w-full bg-[#080711] pb-8 text-white">
-      <div className="mx-auto max-w-7xl space-y-7 px-4 py-5 sm:px-6 lg:px-8">
+      <div className="pl-home-content mx-auto max-w-7xl space-y-7 px-4 py-5 sm:px-6 lg:px-8">
 
         {/* HERO SECTION */}
 
-        <section className="relative isolate overflow-hidden rounded-[28px] border border-violet-500/20 bg-[#110c26] shadow-2xl shadow-violet-950/40">
+        <section className="pl-home-hero relative isolate overflow-hidden rounded-[28px] border border-violet-500/20 bg-[#110c26] shadow-2xl shadow-violet-950/40">
 
-          <div className="absolute inset-0">
+          <div className="pl-home-hero-art absolute inset-0">
             <img
               src={heroImage}
               alt=""
@@ -184,26 +184,22 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <div className="pl-home-hero-copy relative z-10 flex min-h-[360px] max-w-xl flex-col justify-center px-6 py-10 sm:px-10 lg:min-h-[400px] lg:px-12">
 
-            <div className="mb-5 flex w-fit items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
+            <div className="pl-hero-badge mb-5 flex w-fit items-center gap-2 rounded-full border border-violet-400/30 bg-violet-500/15 px-3 py-2 text-xs font-semibold text-violet-300">
               <Sparkles className="h-4 w-4" />
               AI-Powered Shopping Assistant
             </div>
 
             <h1 className="text-3xl font-extrabold leading-tight tracking-tight text-white sm:text-5xl">
-              Compare Prices
-              <br />
-              Smarter with{" "}
-              <span className="bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">
-                AI.
-              </span>
+              <span className="pl-hero-desktop-title">Compare Prices<br />Smarter with{" "}<span className="bg-gradient-to-r from-violet-400 to-fuchsia-400 bg-clip-text text-transparent">AI.</span></span>
+              <span className="pl-hero-mobile-title">Compare prices.<br />Shop smarter.</span>
             </h1>
 
-            <p className="mt-5 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
-              Scan any product, compare prices across stores,
-              and discover better deals with PriceLens AI.
+            <p className="pl-hero-description mt-5 max-w-md text-sm leading-relaxed text-slate-300 sm:text-base">
+              <span className="pl-hero-desktop-title">Scan any product, compare prices across stores, and discover better deals with PriceLens AI.</span>
+              <span className="pl-hero-mobile-title">Find the best deal across stores.</span>
             </p>
 
-            <div className="mt-7 flex flex-wrap gap-3">
+            <div className="pl-hero-buttons mt-7 flex flex-wrap gap-3">
 
               <button
                 type="button"
@@ -229,9 +225,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* SEARCH BAR */}
 
-        <form onSubmit={handleSubmit} role="search">
+        <form className="pl-home-search" onSubmit={handleSubmit} role="search">
 
-          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-violet-500/20 bg-[#151222] p-3 shadow-lg transition focus-within:border-violet-500 sm:flex-nowrap">
+          <div className="pl-home-search-box flex flex-wrap items-center gap-3 rounded-2xl border border-violet-500/20 bg-[#151222] p-3 shadow-lg transition focus-within:border-violet-500 sm:flex-nowrap">
 
             <Search className="ml-2 h-5 w-5 shrink-0 text-violet-400" />
 
@@ -239,6 +235,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               ref={searchInputRef}
               aria-label="Search products"
               type="search"
+              enterKeyHint="search"
               value={searchQuery}
               onChange={(event) =>
                 setSearchQuery(event.target.value)
@@ -251,7 +248,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               type="button"
               onClick={onOpenCamera}
               aria-label="Scan product"
-              className="rounded-xl bg-violet-500/10 p-3 text-violet-400 transition hover:bg-violet-500/25"
+              className="pl-home-search-camera rounded-xl bg-violet-500/10 p-3 text-violet-400 transition hover:bg-violet-500/25"
             >
               <Camera className="h-5 w-5" />
             </button>
@@ -259,9 +256,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
             <button
               type="submit"
               disabled={!searchQuery.trim()}
-              className="w-full rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
+              aria-label="Compare Prices"
+              className="pl-home-search-submit w-full rounded-xl bg-gradient-to-r from-violet-600 to-purple-600 px-5 py-3 text-sm font-bold text-white transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
             >
-              Compare Prices
+              <span className="pl-search-submit-label">Compare Prices</span><ArrowRight aria-hidden="true" className="pl-search-submit-icon h-5 w-5" />
             </button>
 
           </div>
@@ -269,9 +267,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* QUICK ACTIONS */}
 
-        <section aria-label="Shopping shortcuts">
+        <section className="pl-home-shortcuts" aria-label="Shopping shortcuts">
 
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <div className="pl-home-shortcut-grid grid grid-cols-2 gap-3 lg:grid-cols-4">
 
             {shortcuts.map(
               ({
@@ -324,7 +322,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {/* LATEST COMPARISON */}
 
         {analysisResult && (
-          <section className="flex flex-col gap-4 rounded-2xl border border-violet-500/25 bg-[#151222] p-5 sm:flex-row sm:items-center sm:justify-between">
+          <section className="pl-home-latest flex flex-col gap-4 rounded-2xl border border-violet-500/25 bg-[#151222] p-5 sm:flex-row sm:items-center sm:justify-between">
 
             <div className="min-w-0">
 
@@ -365,7 +363,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
           <section
             ref={trendingRef}
             aria-labelledby="trending-heading"
-            className="scroll-mt-6"
+            className="pl-home-trending scroll-mt-6"
           >
 
             <div className="mb-5 flex items-center justify-between">
@@ -485,7 +483,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* PRICE ALERT BANNER */}
 
-        <section className="flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-[#241344] to-[#141124] p-5 sm:p-6">
+        <section className="pl-home-watch flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-violet-500/25 bg-gradient-to-r from-[#241344] to-[#141124] p-5 sm:p-6">
 
           <div className="flex items-center gap-4">
 
@@ -520,7 +518,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* POPULAR CATEGORIES */}
 
-        <section aria-labelledby="categories-heading">
+        <section className="pl-home-category-section" aria-labelledby="categories-heading">
 
           <div className="mb-4 flex items-center justify-between">
 
@@ -573,7 +571,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
         {/* SEARCH HISTORY */}
 
         {searchHistory.length > 0 && (
-          <section aria-labelledby="recent-heading">
+          <section className="pl-home-history" aria-labelledby="recent-heading">
 
             <div className="mb-4 flex items-center justify-between">
 
