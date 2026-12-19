@@ -87,7 +87,11 @@ export function startUserDataSync(uid: string, onChange: () => void, onStatus: (
   };
   const receive = (name: CloudCollection, items: Item[]) => {
     if (!valid()) return;
-    put(scoped(uid,name),apply(name,items,pending(uid,name)));
+    const key = scoped(uid,name);
+    const next = apply(name,items,pending(uid,name));
+    // Metadata-only Firestore snapshots should not rewrite localStorage or rerender views.
+    if (JSON.stringify(next) === localStorage.getItem(key)) return;
+    put(key,next);
     onChange();
   };
   async function sync(name: CloudCollection) {
