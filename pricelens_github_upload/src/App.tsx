@@ -81,7 +81,7 @@ export default function App() {
   const [showSplash, setShowSplash] = useState(true);
   const [user, setUser] = useState<UserProfile | null>(null);
   const [authOpen, setAuthOpen] = useState(false);
-  const [syncError, setSyncError] = useState(false);
+  const [syncError, setSyncError] = useState<string | null>(null);
   const [cameraOpen, setCameraOpen] = useState(false);
   const [activeTab, setActiveTab] = useState("dashboard");
 
@@ -153,7 +153,7 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    setSyncError(false);
+    setSyncError(null);
     if (user?.id && auth.currentUser?.uid === user.id) {
       return startUserDataSync(user.id,refreshUserData,setSyncError);
     }
@@ -349,7 +349,24 @@ const handleSetPriceAlert = (
             : "p-4 pb-24 sm:p-6 sm:pb-24 lg:p-8 lg:pb-8"
         }`}>
           
-          {syncError && <div role="status" className="mx-4 my-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-500">Account sync unavailable. Changes are saved on this device and will retry automatically.</div>}
+          {syncError && (
+            <div role="status" className="mx-4 my-2 flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm text-amber-500">
+              <div className="min-w-0">
+                <p className="font-semibold">Account sync paused</p>
+                <p className="text-xs">{
+                  syncError === "permission-denied" ? "Cloud access denied. Check Firebase security rules or App Check." :
+                  syncError === "not-found" ? "Cloud database not found. Check the Firebase database ID." :
+                  syncError === "failed-precondition" ? "Cloud database setup needs attention." :
+                  syncError === "unauthenticated" ? "Cloud authentication could not be verified." :
+                  syncError === "resource-exhausted" ? "Cloud usage limit reached." :
+                  syncError === "unavailable" || syncError === "deadline-exceeded" ? "Cloud connection is temporarily unavailable." :
+                  "Cloud storage could not be reached."
+                } ({syncError})</p>
+                <p className="text-xs">Saved changes remain on this device.</p>
+              </div>
+              <button type="button" onClick={() => window.dispatchEvent(new Event("pricelens-sync-retry"))} className="shrink-0 rounded-lg border border-amber-500/40 px-3 py-2 text-xs font-semibold">Retry sync</button>
+            </div>
+          )}
           <Suspense fallback={
             <div className="flex min-h-[50vh] items-center justify-center" role="status" aria-label="Loading view">
               <span className="h-6 w-6 animate-spin rounded-full border-2 border-cyan-400 border-t-transparent" />
