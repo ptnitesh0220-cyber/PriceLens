@@ -94,6 +94,8 @@ export default function App() {
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
   const [trending, setTrending] = useState<TrendingItem[]>([]);
+  const [analysisError, setAnalysisError] = useState<string | null>(null);
+  const activeRequest = React.useRef<AbortController | null>(null);
 
   // Filters and Sorts for Product Results Page
   const [sortBy, setSortBy] = useState<"cheapest" | "discount" | "rating">("cheapest");
@@ -143,11 +145,12 @@ export default function App() {
         setAuthOpen(true);
       }
     });
-    fetch(apiUrl("/api/trending-products"))
+    const trendingRequest = new AbortController();
+    fetch(apiUrl("/api/trending-products"), { signal: trendingRequest.signal })
       .then(res => res.json())
       .then(data => { if (!disposed && Array.isArray(data)) setTrending(data); })
       .catch(() => {});
-    return () => { disposed = true; unsubscribe(); };
+    return () => { disposed = true; trendingRequest.abort(); activeRequest.current?.abort(); unsubscribe(); };
   }, []);
 
   useEffect(() => {
@@ -157,46 +160,49 @@ export default function App() {
     }
   }, [user?.id]);
 
-  // Perform Product Analysis API request
+  // Display results as soon as the real request finishes. Cancel superseded
+  // requests so rapid searches cannot overwrite newer results.
   const performAnalysis = async (image: string | null, query?: string) => {
+    activeRequest.current?.abort();
+    const controller = new AbortController();
+    activeRequest.current = controller;
     const analysisOwner = getUser()?.id;
     setCurrentImage(image);
     setIsScanning(true);
+    setAnalysisError(null);
     setAnalysisResult(null);
+    setPlatformFilter("All");
     setActiveTab("results");
-
+    const isCurrent = () => !controller.signal.aborted && activeRequest.current === controller && getUser()?.id === analysisOwner;
     try {
       const response = await fetch(apiUrl("/api/analyze-product"), {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ image, query }),
+        signal: controller.signal,
       });
-
-      if (!response.ok) {
-        throw new Error(`Server returned status ${response.status}`);
-      }
-
+      if (!response.ok) throw new Error(`Server returned status ${response.status}`);
       const data: AnalysisResult = await response.json();
-
-      // Wait a minimum time so user experiences the scanning animation steps
-      setTimeout(() => {
-        if (getUser()?.id !== analysisOwner) return;
-        setIsScanning(false);
-        if (data && Array.isArray(data.offers)) {
-          setAnalysisResult(data);
-          addSearchHistory(data);
-          refreshUserData();
-        }
-      }, 2400);
-    } catch (err) {
-      console.error("Analysis failed:", err);
-      setTimeout(() => {
-        setIsScanning(false);
-      }, 1000);
+      if (!isCurrent()) return;
+      if (!Array.isArray(data?.offers)) throw new Error("Invalid product response");
+      setAnalysisResult(data);
+      try { addSearchHistory(data); refreshUserData(); }
+      catch (error) { console.error("Unable to save search history:", error); }
+    } catch (error) {
+      if (!isCurrent()) return;
+      console.error("Analysis failed:", error);
+      setAnalysisError("Could not load prices. Please try again.");
+    } finally {
+      if (isCurrent()) { setIsScanning(false); activeRequest.current = null; }
     }
   };
 
   const handleSelectSearchFromHistory = (item: SearchHistoryItem) => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+    setIsScanning(false);
+    setAnalysisError(null);
+    setPlatformFilter("All");
     setAnalysisResult(item.resultData);
     setCurrentImage(item.imageUri);
     setActiveTab("results");
@@ -261,6 +267,9 @@ const handleSetPriceAlert = (
   };
 
   const handleLogout = async () => {
+    activeRequest.current?.abort();
+    activeRequest.current = null;
+    setAnalysisError(null);
     await logoutFirebase();
     logoutUser();
     setUser(null);
@@ -354,6 +363,7 @@ const handleSetPriceAlert = (
               <ProductResultsView
                 analysisResult={analysisResult}
                 isScanning={isScanning}
+                analysisError={analysisError}
                 currentImage={currentImage}
                 onBack={() => setActiveTab("dashboard")}
                 onAddToWishlist={handleAddToWishlist}
