@@ -551,3 +551,10 @@ html[data-appearance="light"] .pl-camera-viewport :is(.text-cyan-400,.text-white
 @media(max-width:767px) {
   html[data-appearance="light"] .pl-home-categories > button { background:transparent !important; }
 }
+
+
+/* Opening screen follows the selected light appearance, before the dashboard renders. */
+html[data-appearance="light"] .pl-splash {
+  --pl-splash-background: linear-gradient(135deg,#ffffff 0%,#fff7f7 55%,#ffffff 100%);
+}
+html[data-appearance="light"] .pl-splash .text-slate-500 { color:#595959; }
