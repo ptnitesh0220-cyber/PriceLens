@@ -6,21 +6,20 @@ import {
   signInWithEmailAndPassword,
   createUserWithEmailAndPassword,
   signOut as firebaseSignOut,
-  onAuthStateChanged,
   sendPasswordResetEmail as firebaseSendPasswordResetEmail,
   User as FirebaseUser,
   updateProfile
 } from "firebase/auth";
 import {
-  getFirestore,
+  initializeFirestore,
   doc,
   getDoc,
   setDoc,
   collection,
-  getDocs,
-  deleteDoc,
-  query,
-  orderBy
+  getDocsFromServer,
+  onSnapshot,
+  writeBatch,
+  deleteDoc
 } from "firebase/firestore";
 import { UserProfile, SearchHistoryItem, WishlistItem, PriceAlert } from "../types";
 
@@ -54,9 +53,7 @@ const app = initializeApp(firebaseConfig);
 export const auth = getAuth(app);
 
 // Initialize Firestore (default database unless VITE_FIREBASE_FIRESTORE_DATABASE_ID is set)
-export const db = firestoreDatabaseId
-  ? getFirestore(app, firestoreDatabaseId)
-  : getFirestore(app);
+export const db = initializeFirestore(app, { ignoreUndefinedProperties: true }, firestoreDatabaseId || undefined);
 
 const googleProvider = new GoogleAuthProvider();
 
@@ -142,82 +139,52 @@ export async function sendPasswordReset(email: string): Promise<void> {
   await firebaseSendPasswordResetEmail(auth, email);
 }
 
-// Firestore User Collections Syncing (Wishlist, History, Alerts)
-export async function fetchFirestoreWishlist(userId: string): Promise<WishlistItem[]> {
-  try {
-    const colRef = collection(db, "users", userId, "wishlist");
-    const snap = await getDocs(colRef);
-    return snap.docs.map(doc => doc.data() as WishlistItem);
-  } catch (err) {
-    console.error("Error fetching wishlist from Firestore:", err);
-    return [];
-  }
+// Authenticated, per-account cloud storage. Never accept another user's UID.
+type CloudItems = {
+  wishlist: WishlistItem;
+  searchHistory: SearchHistoryItem;
+  priceAlerts: PriceAlert;
+};
+export type CloudCollection = keyof CloudItems;
+
+function requireOwner(userId: string) {
+  if (!auth.currentUser || auth.currentUser.uid !== userId) throw new Error("Sign in to sync your PriceLens data.");
 }
 
-export async function saveFirestoreWishlistItem(userId: string, item: WishlistItem): Promise<void> {
-  try {
-    const docRef = doc(db, "users", userId, "wishlist", item.id);
-    await setDoc(docRef, item);
-  } catch (err) {
-    console.error("Error saving wishlist item to Firestore:", err);
-  }
+// Firestore docs must be JSON-safe. Large inline photos can exceed the document
+// limit; retain the rest of the record and any normal product image URLs.
+function cloudSafe<T>(value: T): T {
+  return JSON.parse(JSON.stringify(value, (_key, v) =>
+    typeof v === "string" && v.startsWith("data:image/") && v.length > 45000 ? null : v
+  ));
 }
-
-export async function removeFirestoreWishlistItem(userId: string, itemId: string): Promise<void> {
-  try {
-    const docRef = doc(db, "users", userId, "wishlist", itemId);
-    await deleteDoc(docRef);
-  } catch (err) {
-    console.error("Error deleting wishlist item from Firestore:", err);
-  }
+export async function readCloudItems<K extends CloudCollection>(userId: string, name: K): Promise<CloudItems[K][]> {
+  requireOwner(userId);
+  const snap = await getDocsFromServer(collection(db, "users", userId, name));
+  requireOwner(userId);
+  return snap.docs.map(d => ({ ...d.data(), id: d.id } as CloudItems[K]));
 }
-
-export async function fetchFirestoreSearchHistory(userId: string): Promise<SearchHistoryItem[]> {
-  try {
-    const colRef = collection(db, "users", userId, "searchHistory");
-    const q = query(colRef, orderBy("timestamp", "desc"));
-    const snap = await getDocs(q);
-    return snap.docs.map(doc => doc.data() as SearchHistoryItem);
-  } catch (err) {
-    console.error("Error fetching search history from Firestore:", err);
-    return [];
-  }
+export function watchCloudItems<K extends CloudCollection>(userId: string, name: K, receive: (items: CloudItems[K][]) => void, fail: (error: unknown) => void) {
+  requireOwner(userId);
+  return onSnapshot(collection(db, "users", userId, name), { includeMetadataChanges: true }, snap => {
+    if (auth.currentUser?.uid !== userId || (snap.metadata.fromCache && !snap.metadata.hasPendingWrites)) return;
+    receive(snap.docs.map(d => ({ ...d.data(), id: d.id } as CloudItems[K])));
+  }, fail);
 }
-
-export async function saveFirestoreSearchHistoryItem(userId: string, item: SearchHistoryItem): Promise<void> {
-  try {
-    const docRef = doc(db, "users", userId, "searchHistory", item.id);
-    await setDoc(docRef, item);
-  } catch (err) {
-    console.error("Error saving search history item to Firestore:", err);
-  }
+export async function writeCloudItem<K extends CloudCollection>(userId: string, name: K, item: CloudItems[K]): Promise<void> {
+  requireOwner(userId);
+  await setDoc(doc(db, "users", userId, name, item.id), cloudSafe(item));
 }
-
-export async function fetchFirestorePriceAlerts(userId: string): Promise<PriceAlert[]> {
-  try {
-    const colRef = collection(db, "users", userId, "priceAlerts");
-    const snap = await getDocs(colRef);
-    return snap.docs.map(doc => doc.data() as PriceAlert);
-  } catch (err) {
-    console.error("Error fetching price alerts from Firestore:", err);
-    return [];
-  }
+export async function deleteCloudItem(userId: string, name: CloudCollection, id: string): Promise<void> {
+  requireOwner(userId);
+  await deleteDoc(doc(db, "users", userId, name, id));
 }
-
-export async function saveFirestorePriceAlert(userId: string, alert: PriceAlert): Promise<void> {
-  try {
-    const docRef = doc(db, "users", userId, "priceAlerts", alert.id);
-    await setDoc(docRef, alert);
-  } catch (err) {
-    console.error("Error saving price alert to Firestore:", err);
-  }
-}
-
-export async function removeFirestorePriceAlert(userId: string, alertId: string): Promise<void> {
-  try {
-    const docRef = doc(db, "users", userId, "priceAlerts", alertId);
-    await deleteDoc(docRef);
-  } catch (err) {
-    console.error("Error deleting price alert from Firestore:", err);
+export async function clearCloudHistory(userId: string): Promise<void> {
+  const items = await readCloudItems(userId, "searchHistory");
+  for (let i = 0; i < items.length; i += 400) {
+    requireOwner(userId);
+    const batch = writeBatch(db);
+    for (const item of items.slice(i, i + 400)) batch.delete(doc(db, "users", userId, "searchHistory", item.id));
+    await batch.commit();
   }
 }
