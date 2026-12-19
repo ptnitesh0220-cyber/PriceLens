@@ -103,7 +103,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, onRemo
                     <CircleProgress pct={progressPct} size={56} />
                     <div className="absolute inset-0 flex items-center justify-center">
                       <img
-                        src={alert.imageUri || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"}
+                        loading="lazy" decoding="async" src={alert.imageUri || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"}
                         alt={alert.productName}
                         onError={(e) => { if (e.currentTarget.getAttribute("src") !== "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E") e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"; }}
                         className="w-9 h-9 rounded-lg object-cover"
