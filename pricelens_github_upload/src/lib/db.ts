@@ -810,6 +810,7 @@ class DatabaseManager {
         lowestPrice: best ? best.price : 0,
         originalPrice: best ? best.originalPrice : 0,
         bestPlatform: best ? best.platform : "N/A",
+        productUrl: best?.productUrl || null,
         discountPct: best ? best.discountPct : 0
       };
     });
