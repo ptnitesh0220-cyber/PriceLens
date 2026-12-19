@@ -97,7 +97,7 @@ export const SearchHistoryView: React.FC<SearchHistoryViewProps> = ({ history, o
                       <div className="w-16 h-16 rounded-xl bg-slate-950 overflow-hidden shrink-0 flex items-center justify-center"
                         style={{ border: "1px solid rgba(var(--pl-accent-rgb,168,85,247),0.15)" }}>
                         {item.imageUri ? (
-                          <img src={item.imageUri} alt={item.productName}
+                          <img loading="lazy" decoding="async" src={item.imageUri} alt={item.productName}
                             onError={(e) => { (e.target as HTMLImageElement).src = "https://images.unsplash.com/photo-1505740420928-5e560c06d30e?auto=format&fit=crop&w=600&q=80"; }}
                             className="w-full h-full object-cover group-hover:scale-105 transition" />
                         ) : (
