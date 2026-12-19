@@ -195,7 +195,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           <div className="pl-home-hero-art absolute inset-0">
             <img
-              src={heroImage}
+              decoding="async" src={heroImage}
               alt=""
               fetchPriority="high"
               className="h-full w-full object-contain object-right opacity-100"
@@ -440,7 +440,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       <div className="relative m-3 flex h-32 items-center justify-center overflow-hidden rounded-xl bg-white p-4 sm:h-44">
 
                         <img
-                          src={item.image}
+                          decoding="async" src={item.image}
                           alt={item.name}
                           loading="lazy"
                           className="h-full w-full object-contain transition duration-300 group-hover:scale-105"
@@ -650,7 +650,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
                     {item.imageUri ? (
                       <img
-                        src={item.imageUri}
+                        decoding="async" src={item.imageUri}
                         alt=""
                         loading="lazy"
                         className="h-full w-full object-cover"
