@@ -62,7 +62,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
           </div>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+        <div className="pl-product-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {wishlist.map((item) => {
             const originalPrice = item.product.originalPrice || item.product.price;
             const priceDiff = item.initialPrice - item.product.price;
@@ -71,11 +71,11 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
 
             return (
               <div key={item.id}
-                className="group flex flex-col rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.02]"
+                className="pl-wishlist-card group flex flex-col rounded-3xl overflow-hidden transition-all duration-300 hover:scale-[1.02]"
                 style={{ background: "rgba(255,255,255,0.03)", border: "1px solid rgba(255,255,255,0.07)" }}>
 
                 {/* Image */}
-                <div className="relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
+                <div className="pl-product-photo relative aspect-video bg-slate-950/80 flex items-center justify-center p-4 overflow-hidden">
                   <img
                     src={item.product.imageUrl || item.imageUri || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"}
                     alt={item.productName}
@@ -83,21 +83,22 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                     className="max-h-full max-w-full object-contain group-hover:scale-105 transition duration-300"
                   />
                   {/* Platform badge */}
-                  <div className="absolute top-2 left-2">
+                  <div className="pl-product-platform absolute top-2 left-2">
                     <span className="px-2 py-0.5 rounded-lg text-[10px] font-bold" style={{ background: "rgba(168,85,247,0.15)", color: "#c084fc", border: "1px solid rgba(168,85,247,0.25)" }}>
                       {item.product.platform}
                     </span>
                   </div>
                   {/* Remove btn */}
                   <button onClick={() => onRemoveItem(item.id)}
-                    className="absolute top-2 right-2 p-1.5 rounded-xl transition-all opacity-0 group-hover:opacity-100"
+                    aria-label="Remove item from wishlist"
+                    className="pl-wishlist-remove absolute top-2 right-2 p-1.5 rounded-xl transition-all opacity-0 group-hover:opacity-100"
                     style={{ background: "rgba(13,13,26,0.85)", border: "1px solid rgba(244,63,94,0.3)", color: "#f87171" }}>
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
 
                 {/* Details */}
-                <div className="p-4 flex flex-col gap-3 flex-1">
+                <div className="pl-product-details p-4 flex flex-col gap-3 flex-1">
                   <div>
                     <h4 className="text-xs font-bold text-white line-clamp-2 leading-snug">{item.product.title}</h4>
                     <p className="text-[10px] mt-1" style={{ color: "#475569" }}>Saved {new Date(item.addedAt).toLocaleDateString()}</p>
@@ -126,7 +127,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                     )}
                   </div>
 
-                  <div className="grid grid-cols-2 gap-2">
+                  <div className="pl-wishlist-actions grid grid-cols-2 gap-2">
                     <button onClick={() => onSetAlert(item)}
                       className="py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all"
                       style={{ background: "rgba(255,255,255,0.04)", color: "#94a3b8", border: "1px solid rgba(255,255,255,0.07)" }}>
