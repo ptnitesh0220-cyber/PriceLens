@@ -20,8 +20,6 @@ import {
   sendPasswordReset
 } from "../lib/firebase";
 
-const userAvatarImage = new URL("../assets/images/user_profile_avatar_1784733370687.jpg", import.meta.url).href;
-
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -67,7 +65,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       console.error("Firebase auth error:", err);
       let errMsg = err?.message || "Authentication failed. Please check your details.";
       if (err?.code === "auth/user-not-found" || err?.code === "auth/wrong-password" || err?.code === "auth/invalid-credential") {
-        errMsg = "Invalid email or password. You can also sign up or use Demo Account.";
+        errMsg = "Invalid email or password. Please try again or sign up.";
       } else if (err?.code === "auth/email-already-in-use") {
         errMsg = "An account with this email already exists. Please sign in instead.";
       } else if (err?.code === "auth/operation-not-allowed") {
@@ -106,25 +104,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     } finally {
       setLoading(false);
     }
-  };
-
-  const handleDemoSignIn = () => {
-    const demoUser: UserProfile = {
-      id: "user_pricelens_01",
-      name: "Alex Morgan",
-      email: "alex.morgan@pricelens.ai",
-      avatar: userAvatarImage,
-      joinedDate: "July 2026",
-      preferences: {
-        emailAlerts: true,
-        priceDropNotifications: true,
-        currency: "INR",
-        preferredPlatforms: ["Amazon", "Flipkart", "Myntra", "Ajio"],
-        darkMode: true
-      }
-    };
-    onLoginSuccess(demoUser);
-    onClose();
   };
 
   const handleForgotSubmit = async (e: React.FormEvent) => {
@@ -286,12 +265,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
               )}
 
-              {/* Google Sign In & Quick Demo Buttons */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 mb-4">
+              {/* Google Sign In */}
+              <div className="mb-4">
                 <button
                   type="button"
                   onClick={handleGoogleSignIn}
-                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200 transition duration-200"
+                  className="flex w-full items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-slate-950 border border-slate-800 hover:border-slate-700 text-xs font-semibold text-slate-200 transition duration-200"
                 >
                   <svg className="w-4 h-4 shrink-0" viewBox="0 0 24 24">
                     <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -300,15 +279,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
                   </svg>
                   Google
-                </button>
-
-                <button
-                  type="button"
-                  onClick={handleDemoSignIn}
-                  className="flex items-center justify-center gap-2 py-2.5 px-3 rounded-xl bg-cyan-950/40 border border-cyan-800/50 hover:border-cyan-500/60 text-xs font-semibold text-cyan-300 transition duration-200"
-                >
-                  <Zap className="w-4 h-4 text-cyan-400 shrink-0" />
-                  Demo Account
                 </button>
               </div>
 
