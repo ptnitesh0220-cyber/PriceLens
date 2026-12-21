@@ -443,7 +443,7 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
                 },
               },
               {
-                text: `Identify only the actual product visible in this image. Never substitute another product or invent a brand or model. If the product cannot be identified reliably, return an empty productName and confidenceScore 0. For generic objects such as water bottles, use the actual object category and visible attributes, not unrelated electronics. 
+                text: `Identify the primary physical product the user is presenting, not attached accessories or background objects. A phone inside a protective case is a phone, not a case; a watch with a strap is a watch. Only identify an accessory when it is itself the primary standalone object. productName must be a concise shopping search title containing only the primary product type, visible brand and reliably identifiable model. Exclude attached cases, covers, straps, chargers, cosmetic descriptions and uncertain storage or model details from productName. If exact model is uncertain, use the known product family without guessing. Put visible descriptive details in keyFeatures instead. Identify only the actual product visible in this image. Never substitute another product or invent a brand or model. If the product cannot be identified reliably, return an empty productName and confidenceScore 0. For generic objects such as water bottles, use the actual object category and visible attributes, not unrelated electronics. 
 Respond in JSON with the following structure:
 {
   "productName": "Detailed specific product title",
@@ -462,7 +462,7 @@ Respond in JSON with the following structure:
           const jsonText = response.text;
           if (jsonText) {
             const parsed = JSON.parse(jsonText);
-            if (parsed.productName) detectedProductName = parsed.productName;
+            if (parsed.productName) detectedProductName = parsed.productName.trim().replace(/\b(?:with|inside|in|wearing|fitted with)\s+(?:a\s+)?[^,;]*(?:case|cover|protector|strap|skin|bumper)\b.*$/i, '').trim();
             if (parsed.brand) detectedBrand = parsed.brand;
             if (parsed.category) category = parsed.category;
             confidenceScore = typeof parsed.confidenceScore === 'number' ? Math.max(0, Math.min(100, parsed.confidenceScore)) : 0;
