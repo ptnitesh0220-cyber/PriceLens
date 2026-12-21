@@ -579,7 +579,7 @@ function refreshTrendingImages(items: any[]) {
   trendingRefresh = Promise.all(items.map(async item => {
     try {
       const live = await fetchLiveOffers(item.name);
-      const offer = live?.offers?.find(o => usableProductImage(o.imageUrl) && productImageScore(item.name, o.title) >= 75);
+      const offer = live?.offers?.find((o:any) => usableProductImage(o.imageUrl) && productImageScore(item.name, o.title) >= 75);
       if (offer?.imageUrl) trendingImageCache.set(item.id, offer.imageUrl);
     } catch { /* keep last matched image */ }
   })).then(() => {}).finally(() => { trendingRefresh = null; });
@@ -593,6 +593,46 @@ app.get("/api/trending-products", async (req, res) => {
   }
   res.set("Cache-Control", "public, max-age=30");
   res.json(trending.map(item => ({...item, image: trendingImageCache.get(item.id) || ""})));
+});
+
+// Missing saved/hand-entered alert photos: recover a matching product image,
+// without running AI analysis or changing saved prices. Bound requests and cache.
+const thumbnailCache = new Map<string,{at:number,images:string[]}>();
+const thumbnailPending = new Map<string,Promise<string[]>>();
+app.get("/api/product-thumbnail", async (req,res)=>{
+  const name=typeof req.query.name==="string"?req.query.name.trim():"";
+  if(!name || name.length>240) return res.status(400).json({images:[]});
+  const key=name.toLowerCase();
+  const cached=thumbnailCache.get(key);
+  if(cached && Date.now()-cached.at<5*60*1000) return res.json({images:cached.images});
+  let pending=thumbnailPending.get(key);
+  if(!pending){
+    if(thumbnailPending.size>=3) return res.status(503).json({images:[]});
+    pending=(async()=>{
+      const matchingImages=(live:Awaited<ReturnType<typeof fetchLiveOffers>>)=>{
+        const sources=[...(live?.imageCandidates || []),...(live?.offers || []).map((o:any)=>({title:o.title,image:o.imageUrl}))];
+        return sources.filter((item:any)=>usableProductImage(item.image)&&typeof item.title==="string")
+          .map((item:any)=>({...item,score:productImageScore(name,item.title)}))
+          .filter((item:any)=>item.score>0).sort((a:any,b:any)=>b.score-a.score);
+      };
+      let matching=matchingImages(await fetchLiveOffers(name));
+      const compact=compactProductModelQuery(name);
+      if(!matching.length && compact && compact.toLowerCase()!==key){
+        matching=matchingImages(await fetchLiveOffers(compact));
+      }
+      const images=[...new Set<string>(matching.map((item:any)=>item.image))].slice(0,3);
+      // Catalog image is a final fallback only when its title actually matches.
+      const catalog=dbManager.getTrendingProducts().filter(item=>usableProductImage(item.image)&&productImageScore(name,item.name)>0).sort((a,b)=>productImageScore(name,b.name)-productImageScore(name,a.name))[0];
+      if(catalog && !images.includes(catalog.image)) images.push(catalog.image);
+      thumbnailCache.set(key,{at:Date.now(),images});
+      while(thumbnailCache.size>150) thumbnailCache.delete(thumbnailCache.keys().next().value!);
+      return images;
+    })();
+    thumbnailPending.set(key,pending);
+  }
+  try {return res.json({images:await pending});}
+  catch {return res.json({images:[]});}
+  finally {if(thumbnailPending.get(key)===pending) thumbnailPending.delete(key);}
 });
 
 // 3. API: Search Catalog Products
