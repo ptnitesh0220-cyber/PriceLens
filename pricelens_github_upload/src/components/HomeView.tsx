@@ -92,6 +92,24 @@ export const HomeView: React.FC<HomeViewProps> = ({
   onNavigateTab,
 }) => {
   const [searchQuery, setSearchQuery] = useState("");
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const popularQueries = ["Apple iPhone 16 128GB","Apple iPhone 15 128GB","Apple iPhone 17","Samsung Galaxy S24 Ultra","Samsung Galaxy S25","OnePlus 13","Redmi Note 14","Google Pixel 9","Apple MacBook Air M3","Apple MacBook Air M4","HP Pavilion laptop","Dell Inspiron laptop","Lenovo ThinkPad","ASUS Vivobook","Sony WH-1000XM5","Apple AirPods Pro","boAt headphones","JBL Bluetooth speaker","Canon EOS R50","Nikon Z30","DJI Osmo Pocket 3","Samsung Smart TV","LG washing machine","Nike sneakers","Adidas shoes","Apple Watch","Samsung Galaxy Watch","PlayStation 5","Keyboard","Mouse","Kingston SSD"];
+  const term = searchQuery.trim().toLowerCase();
+  const candidates = [...searchHistory.map(item => item.productName), ...trending.map(item => item.name), ...popularQueries];
+  const seen = new Set<string>();
+  const suggestions = term ? candidates.filter(name => {
+    if (!name || seen.has(name.toLowerCase())) return false;
+    seen.add(name.toLowerCase());
+    return name.toLowerCase().split(/\s+/).some(word => word.startsWith(term)) || name.toLowerCase().includes(term);
+  }).sort((a,b) => Number(b.toLowerCase().startsWith(term))-Number(a.toLowerCase().startsWith(term))).slice(0,7) : [];
+  const showSuggestions = suggestionsOpen && suggestions.length > 0;
+  const chooseSuggestion = (name: string) => {
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+    setSearchQuery("");
+    onSearch(name);
+  };
   const [showAllTrending, setShowAllTrending] = useState(false);
   const featuredTrending = showAllTrending ? trending : trending.slice(0, 4);
 
@@ -102,11 +120,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const handleSubmit = (event: React.FormEvent) => {
     event.preventDefault();
 
-    const query = searchQuery.trim();
+    const query = showSuggestions && activeSuggestion >= 0 ? suggestions[activeSuggestion] || searchQuery.trim() : searchQuery.trim();
 
     if (query) {
-      onSearch(query);
-      setSearchQuery("");
+      chooseSuggestion(query);
     }
   };
 
@@ -249,7 +266,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* SEARCH BAR */}
 
-        <form className="pl-home-search" onSubmit={handleSubmit} role="search">
+        <form className="pl-home-search relative z-30" onSubmit={handleSubmit} role="search" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSuggestionsOpen(false); }}>
 
           <div className="pl-home-search-box flex flex-wrap items-center gap-3 rounded-2xl border border-violet-500/20 bg-[#151222] p-3 shadow-lg transition focus-within:border-violet-500 sm:flex-nowrap">
 
@@ -261,9 +278,19 @@ export const HomeView: React.FC<HomeViewProps> = ({
               type="search"
               enterKeyHint="search"
               value={searchQuery}
-              onChange={(event) =>
-                setSearchQuery(event.target.value)
-              }
+              autoComplete="off"
+              role="combobox"
+              aria-autocomplete="list"
+              aria-expanded={showSuggestions}
+              aria-controls="pl-search-suggestions"
+              aria-activedescendant={showSuggestions && activeSuggestion >= 0 ? "pl-suggestion-"+activeSuggestion : undefined}
+              onFocus={() => setSuggestionsOpen(true)}
+              onChange={(event) => { setSearchQuery(event.target.value); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+              onKeyDown={(event) => {
+                if (event.key === "Escape") { setSuggestionsOpen(false); setActiveSuggestion(-1); }
+                if (event.key === "ArrowDown" && suggestions.length) { event.preventDefault(); setSuggestionsOpen(true); setActiveSuggestion(i => (i+1)%suggestions.length); }
+                if (event.key === "ArrowUp" && suggestions.length) { event.preventDefault(); setActiveSuggestion(i => i <= 0 ? suggestions.length-1 : i-1); }
+              }}
               placeholder="Search for any product..."
               className="min-w-0 flex-1 bg-transparent py-3 text-sm text-white outline-none placeholder:text-slate-500"
             />
@@ -287,6 +314,20 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </button>
 
           </div>
+          {showSuggestions && (
+            <div id="pl-search-suggestions" role="listbox" aria-label="Product suggestions" className="pl-home-search-box absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-2xl border border-violet-500/20 bg-[#151222] p-2 shadow-xl">
+              {suggestions.map((name, i) => (
+                <div key={name} id={"pl-suggestion-"+i} role="option" aria-selected={activeSuggestion === i}
+                  onPointerDown={event => event.preventDefault()}
+                  onClick={() => chooseSuggestion(name)}
+                  className={"flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm text-white hover:bg-violet-500/10 "+(activeSuggestion === i ? "bg-violet-500/15" : "")}>
+                  <Search className="h-4 w-4 shrink-0 text-violet-400" />
+                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  <ArrowRight className="h-4 w-4 shrink-0 text-violet-400" />
+                </div>
+              ))}
+            </div>
+          )}
         </form>
 
         {/* QUICK ACTIONS */}
