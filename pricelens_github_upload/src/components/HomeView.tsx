@@ -96,11 +96,11 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const popularQueries = ["Apple iPhone 16 128GB","Apple iPhone 15 128GB","Apple iPhone 17","Samsung Galaxy S24 Ultra","Samsung Galaxy S25","OnePlus 13","Redmi Note 14","Google Pixel 9","Apple MacBook Air M3","Apple MacBook Air M4","HP Pavilion laptop","Dell Inspiron laptop","Lenovo ThinkPad","ASUS Vivobook","Sony WH-1000XM5","Apple AirPods Pro","boAt headphones","JBL Bluetooth speaker","Canon EOS R50","Nikon Z30","DJI Osmo Pocket 3","Samsung Smart TV","LG washing machine","Nike sneakers","Adidas shoes","Apple Watch","Samsung Galaxy Watch","PlayStation 5","Keyboard","Mouse","Kingston SSD"];
   const term = searchQuery.trim().toLowerCase();
-  const candidates = [...searchHistory.map(item => item.productName), ...trending.map(item => item.name), ...popularQueries];
+  const candidates = [...searchHistory.filter(item => item.resultData?.offers?.length > 0).map(item => item.productName), ...trending.map(item => item.name), ...popularQueries];
   const seen = new Set<string>();
   const suggestions = term ? candidates.filter(name => {
-    if (!name || seen.has(name.toLowerCase())) return false;
-    seen.add(name.toLowerCase());
+    if (!name || seen.has(name.toLowerCase().replace(/[^a-z0-9]/g, ""))) return false;
+    seen.add(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
     return name.toLowerCase().split(/\s+/).some(word => word.startsWith(term)) || name.toLowerCase().includes(term);
   }).sort((a,b) => Number(b.toLowerCase().startsWith(term))-Number(a.toLowerCase().startsWith(term))).slice(0,7) : [];
   const showSuggestions = suggestionsOpen && suggestions.length > 0;
