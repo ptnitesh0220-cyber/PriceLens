@@ -2,7 +2,7 @@ import React, { useState, useEffect } from "react";
 import { Bell, Plus, Trash2, ExternalLink, CheckCircle2, X, Target } from "lucide-react";
 import { PriceAlert } from "../types";
 import { apiUrl } from "../lib/api-url";
-import { usableProductImage } from "../lib/productImages";
+import { usableProductImage, knownProductImage } from "../lib/productImages";
 
 interface PriceAlertsViewProps {
   alerts: PriceAlert[];
@@ -60,7 +60,8 @@ function AlertImage({alert,candidates,onRecovered}:{alert:PriceAlert;candidates:
   const [failed,setFailed]=useState<string[]>([]);
   const [remote,setRemote]=useState<string[]>([]);
   const [lookedUp,setLookedUp]=useState(false);
-  const source=[...candidates,...remote].find(url=>!failed.includes(url));
+  const known=knownProductImage(alert.productName);
+  const source=[...candidates,...(known?[known]:[]),...remote].find(url=>!failed.includes(url));
   useEffect(()=>{
     if(source || lookedUp) return;
     let active=true;
