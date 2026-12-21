@@ -183,6 +183,13 @@ export function addPriceAlert(productName:string,currentPrice:number,targetPrice
   mutate("priceAlerts",[{token:token(),kind:"put",item}]);
   return item;
 }
+// Update only the image of an existing alert; keep its prices, target and ID.
+export function updatePriceAlertImage(id:string,imageUri:string): boolean {
+  const existing=getPriceAlerts().find(a=>a.id===id);
+  if(!existing || existing.imageUri===imageUri || !/^https:\/\//i.test(imageUri)) return false;
+  mutate("priceAlerts",[{token:token(),kind:"put",item:{...existing,imageUri}}]);
+  return true;
+}
 export function removePriceAlert(id:string) { mutate("priceAlerts",[{token:token(),kind:"delete",id}]); }
 
 export function getUserAnalytics(): UserAnalytics {
