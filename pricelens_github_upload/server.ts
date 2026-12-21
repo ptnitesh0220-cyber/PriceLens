@@ -423,6 +423,7 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
     let category = userCategory || defaults.category;
     let confidenceScore = image ? 0 : 98;
     let imageIdentified = false;
+    let modelConfirmed = false;
     let keyFeatures = defaults.keyFeatures;
 
     if (ai) {
@@ -443,10 +444,11 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
                 },
               },
               {
-                text: `Identify the primary physical product the user is presenting, not attached accessories or background objects. A phone inside a protective case is a phone, not a case; a watch with a strap is a watch. Only identify an accessory when it is itself the primary standalone object. productName must be a concise shopping search title containing only the primary product type, visible brand and reliably identifiable model. Exclude attached cases, covers, straps, chargers, cosmetic descriptions and uncertain storage or model details from productName. If exact model is uncertain, use the known product family without guessing. Put visible descriptive details in keyFeatures instead. Identify only the actual product visible in this image. Never substitute another product or invent a brand or model. If the product cannot be identified reliably, return an empty productName and confidenceScore 0. For generic objects such as water bottles, use the actual object category and visible attributes, not unrelated electronics. 
+                text: `Identify the primary physical product the user is presenting, not attached accessories or background objects. A phone inside a protective case is a phone, not a case; a watch with a strap is a watch. Only identify an accessory when it is itself the primary standalone object. productName must be a concise shopping search title containing only the primary product type, visible brand and reliably identifiable model. Exclude attached cases, covers, straps, chargers, cosmetic descriptions and uncertain storage or model details from productName. If exact model is uncertain, use the known product family without guessing. Return modelConfirmed as true only when the exact model and variant are reliably identifiable from visible evidence, or when the product is genuinely generic and has no model. Otherwise return false. Never infer storage capacity from appearance. Put visible descriptive details in keyFeatures instead. Identify only the actual product visible in this image. Never substitute another product or invent a brand or model. If the product cannot be identified reliably, return an empty productName and confidenceScore 0. For generic objects such as water bottles, use the actual object category and visible attributes, not unrelated electronics. 
 Respond in JSON with the following structure:
 {
   "productName": "Detailed specific product title",
+  "modelConfirmed": false,
   "brand": "Manufacturer or brand name",
   "category": "Category like Electronics, Footwear, Fashion, Home Appliances, Wearables",
   "confidenceScore": 95,
@@ -466,6 +468,7 @@ Respond in JSON with the following structure:
             if (parsed.brand) detectedBrand = parsed.brand;
             if (parsed.category) category = parsed.category;
             confidenceScore = typeof parsed.confidenceScore === 'number' ? Math.max(0, Math.min(100, parsed.confidenceScore)) : 0;
+            modelConfirmed = parsed.modelConfirmed === true;
             imageIdentified = typeof parsed.productName === 'string' && parsed.productName.trim().length > 0 && confidenceScore >= 75;
             if (parsed.keyFeatures && Array.isArray(parsed.keyFeatures)) keyFeatures = parsed.keyFeatures;
           }
@@ -501,6 +504,9 @@ Respond in JSON with the following structure:
 
     if (image && !imageIdentified) {
       return { queryId: `image-unidentified-${Date.now()}`, detectedProductName: 'Unable to identify product — try a clearer photo or search by name', detectedBrand: '', category: 'Unknown', confidenceScore: 0, imageUri: image, priceSource: 'live', keyFeatures: [], offers: [], priceRange: {min:0,max:0,avg:0}, totalSavings: 0, timestamp: new Date().toISOString() };
+    }
+    if (image && imageIdentified && (!modelConfirmed || (/\biphone\b/i.test(detectedProductName) && !iphoneIdentity(detectedProductName) && !/\b(case|cover|charger|protector)\b/i.test(detectedProductName)))) {
+      return { queryId: `confirm-model-${Date.now()}`, detectedProductName, detectedBrand, category, confidenceScore, imageUri: image, priceSource: "live", keyFeatures, offers: [], priceRange: {min:0,max:0,avg:0}, totalSavings:0, timestamp:new Date().toISOString() };
     }
     // Try live prices first; fall back to estimated offers
     const searchName = query?.trim() || detectedProductName;
