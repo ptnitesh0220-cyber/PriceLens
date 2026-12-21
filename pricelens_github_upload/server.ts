@@ -514,7 +514,7 @@ Respond in JSON with the following structure:
     const live = await fetchLiveOffers(searchName);
     const { offers, priceRange, totalSavings } = live
       ? live
-      : (image || process.env.SERPAPI_KEY || iphoneIdentity(searchName)) ? {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0} : generateRealisticOffers(detectedProductName, category);
+      : {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0};
     const priceSource = live || process.env.SERPAPI_KEY ? "live" : "estimated";
     const queryId = `search-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
@@ -538,7 +538,14 @@ Respond in JSON with the following structure:
 const analysisCache = new Map<string, { at: number; data: Awaited<ReturnType<typeof analyzeProduct>> }>();
 const analysisInFlight = new Map<string, Promise<Awaited<ReturnType<typeof analyzeProduct>>>>();
 const ANALYSIS_CACHE_MS = 2 * 60 * 1000;
+const analysisLimits = new Map<string, { count: number; until: number }>();
 app.post("/api/analyze-product", async (req,res) => {
+  const now = Date.now();
+  for (const [key, entry] of analysisLimits) if (entry.until <= now) analysisLimits.delete(key);
+  const ip = req.ip || "unknown";
+  const entry = analysisLimits.get(ip) || {count:0, until:now+60000};
+  if (entry.count >= 20 || (!analysisLimits.has(ip) && analysisLimits.size >= 10000)) { res.setHeader("Retry-After", "60"); return res.status(429).json({error:"Too many searches. Try again in a minute."}); }
+  entry.count++; analysisLimits.set(ip,entry);
   try {
     const { image, query, category } = req.body || {};
     if ((!image && !query) || (image && typeof image !== "string") || (query && typeof query !== "string") || (category && typeof category !== "string")) {
@@ -660,124 +667,12 @@ app.get("/api/products/search", (req, res) => {
 });
 
 // 4. API: User Authentication & Profile
-app.post("/api/auth/login", (req, res) => {
-  const { email } = req.body;
-  let user = dbManager.getUserByEmail(email || "");
-  if (!user) {
-    user = {
-      id: `user_${Date.now()}`,
-      name: email ? email.split("@")[0] : "Shopper",
-      email: email || "user@pricelens.ai",
-      avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
-      joinedDate: "July 2026",
-      preferences: {
-        emailAlerts: true,
-        priceDropNotifications: true,
-        currency: "INR",
-        preferredPlatforms: ["Amazon", "Flipkart", "Myntra", "Ajio"],
-        darkMode: true
-      }
-    };
-    dbManager.saveUser(user);
-  }
-  res.json(user);
+// Authentication and private data are handled by Firebase Auth and owner-scoped Firestore rules.
+// Disable obsolete unauthenticated local database endpoints.
+app.use(["/api/auth", "/api/users", "/api/history", "/api/wishlist", "/api/alerts", "/api/analytics"], (_req, res) => {
+  res.status(410).json({error:"Legacy endpoint disabled. Use authenticated Firebase data."});
 });
 
-app.post("/api/auth/register", (req, res) => {
-  const { name, email } = req.body;
-  const user: UserRecord = {
-    id: `user_${Date.now()}`,
-    name: name || "Smart Shopper",
-    email: email || "",
-    avatar: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=600&q=80",
-    joinedDate: "July 2026",
-    preferences: {
-      emailAlerts: true,
-      priceDropNotifications: true,
-      currency: "INR",
-      preferredPlatforms: ["Amazon", "Flipkart", "Myntra", "Ajio"],
-      darkMode: true
-    }
-  };
-  dbManager.saveUser(user);
-  res.json(user);
-});
-
-app.get("/api/users/:id", (req, res) => {
-  const user = dbManager.getUser(req.params.id);
-  if (!user) return res.status(404).json({ error: "User not found" });
-  res.json(user);
-});
-
-app.put("/api/users/:id", (req, res) => {
-  const updated = dbManager.saveUser({ ...req.body, id: req.params.id });
-  res.json(updated);
-});
-
-// 5. API: Search History Database Endpoints
-app.get("/api/history", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  res.json(dbManager.getSearchHistory(userId));
-});
-
-app.post("/api/history", (req, res) => {
-  const userId = (req.body.userId as string) || "user_pricelens_01";
-  const item: SearchHistoryRecord = { ...req.body, userId };
-  dbManager.saveSearchHistoryItem(item);
-  res.json({ success: true, item });
-});
-
-app.delete("/api/history", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  dbManager.clearSearchHistory(userId);
-  res.json({ success: true });
-});
-
-app.delete("/api/history/:id", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  const removed = dbManager.removeSearchHistoryItem(userId, req.params.id);
-  res.json({ success: removed });
-});
-
-// 6. API: Wishlist Database Endpoints
-app.get("/api/wishlist", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  res.json(dbManager.getWishlist(userId));
-});
-
-app.post("/api/wishlist", (req, res) => {
-  const userId = (req.body.userId as string) || "user_pricelens_01";
-  const item: WishlistRecord = { ...req.body, userId };
-  dbManager.saveWishlistItem(item);
-  res.json({ success: true, item });
-});
-
-app.delete("/api/wishlist/:id", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  const removed = dbManager.removeWishlistItem(userId, req.params.id);
-  res.json({ success: removed });
-});
-
-// 7. API: Price Alerts Database Endpoints
-app.get("/api/alerts", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  res.json(dbManager.getPriceAlerts(userId));
-});
-
-app.post("/api/alerts", (req, res) => {
-  const userId = (req.body.userId as string) || "user_pricelens_01";
-  const alert: PriceAlertRecord = { ...req.body, userId };
-  dbManager.savePriceAlert(alert);
-  res.json({ success: true, alert });
-});
-
-app.delete("/api/alerts/:id", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  const removed = dbManager.removePriceAlert(userId, req.params.id);
-  res.json({ success: removed });
-});
-
-// 8. API: System Health & Analytics
 app.get("/api/health", (req, res) => {
   res.json({
     status: "ok",
@@ -785,23 +680,6 @@ app.get("/api/health", (req, res) => {
     timestamp: new Date().toISOString(),
     uptimeSeconds: Math.round(process.uptime()),
     database: "active"
-  });
-});
-
-app.get("/api/analytics", (req, res) => {
-  const userId = (req.query.userId as string) || "user_pricelens_01";
-  const history = dbManager.getSearchHistory(userId);
-  const wishlist = dbManager.getWishlist(userId);
-  const alerts = dbManager.getPriceAlerts(userId);
-
-  const totalSearches = Math.max(history.length, 12);
-  const totalSavedAmount = history.reduce((acc, h) => acc + (h.resultData?.totalSavings || 2500), 14250);
-
-  res.json({
-    totalSearches,
-    totalSavedAmount,
-    wishlistCount: wishlist.length,
-    activeAlertsCount: alerts.length,
   });
 });
 
