@@ -421,7 +421,8 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
     let detectedProductName = defaults.detectedProductName;
     let detectedBrand = defaults.detectedBrand;
     let category = userCategory || defaults.category;
-    let confidenceScore = image ? 96 : 98;
+    let confidenceScore = image ? 0 : 98;
+    let imageIdentified = false;
     let keyFeatures = defaults.keyFeatures;
 
     if (ai) {
@@ -442,7 +443,7 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
                 },
               },
               {
-                text: `Analyze this image to identify the exact product shown. 
+                text: `Identify only the actual product visible in this image. Never substitute another product or invent a brand or model. If the product cannot be identified reliably, return an empty productName and confidenceScore 0. For generic objects such as water bottles, use the actual object category and visible attributes, not unrelated electronics. 
 Respond in JSON with the following structure:
 {
   "productName": "Detailed specific product title",
@@ -464,7 +465,8 @@ Respond in JSON with the following structure:
             if (parsed.productName) detectedProductName = parsed.productName;
             if (parsed.brand) detectedBrand = parsed.brand;
             if (parsed.category) category = parsed.category;
-            if (parsed.confidenceScore) confidenceScore = parsed.confidenceScore;
+            confidenceScore = typeof parsed.confidenceScore === 'number' ? Math.max(0, Math.min(100, parsed.confidenceScore)) : 0;
+            imageIdentified = typeof parsed.productName === 'string' && parsed.productName.trim().length > 0 && confidenceScore >= 75;
             if (parsed.keyFeatures && Array.isArray(parsed.keyFeatures)) keyFeatures = parsed.keyFeatures;
           }
         } else if (query) {
@@ -497,13 +499,16 @@ Respond in JSON with the following structure:
       }
     }
 
+    if (image && !imageIdentified) {
+      return { queryId: `image-unidentified-${Date.now()}`, detectedProductName: 'Unable to identify product — try a clearer photo or search by name', detectedBrand: '', category: 'Unknown', confidenceScore: 0, imageUri: image, priceSource: 'live', keyFeatures: [], offers: [], priceRange: {min:0,max:0,avg:0}, totalSavings: 0, timestamp: new Date().toISOString() };
+    }
     // Try live prices first; fall back to estimated offers
     const searchName = query?.trim() || detectedProductName;
     if(query?.trim()) detectedProductName=query.trim();
     const live = await fetchLiveOffers(searchName);
     const { offers, priceRange, totalSavings } = live
       ? live
-      : (process.env.SERPAPI_KEY || iphoneIdentity(searchName)) ? {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0} : generateRealisticOffers(detectedProductName, category);
+      : (image || process.env.SERPAPI_KEY || iphoneIdentity(searchName)) ? {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0} : generateRealisticOffers(detectedProductName, category);
     const priceSource = live || process.env.SERPAPI_KEY ? "live" : "estimated";
     const queryId = `search-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
