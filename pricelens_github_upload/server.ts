@@ -592,7 +592,7 @@ app.get("/api/trending-products", async (req, res) => {
     await Promise.race([pending, new Promise<void>(resolve => setTimeout(resolve, 2500))]);
   }
   res.set("Cache-Control", "public, max-age=30");
-  res.json(trending.map(item => ({...item, image: trendingImageCache.get(item.id) || ""})));
+  res.json(trending.map(item => ({...item, image: trendingImageCache.get(item.id) || item.image})));
 });
 
 // Missing saved/hand-entered alert photos: recover a matching product image,
