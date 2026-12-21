@@ -238,19 +238,51 @@ function iphoneIdentity(value: string) {
   const storage=v.match(/\b(\d+)\s*(gb|tb)\b/);
   return {model:m[1]+(m[2]||"").replace(/\s/g,""),storage:storage?Number(storage[1])*(storage[2]==="tb"?1024:1):null};
 }
+function normalizeMatch(v:string) {
+  return v.toLowerCase().normalize("NFKC").replace(/(\d+)\s*(gb|tb|mah|w|hz|inch|inches|mm)\b/g,"$1$2").replace(/[^a-z0-9]+/g," ").trim();
+}
+function galaxyIdentity(v:string) {
+  const m=normalizeMatch(v).match(/\b(?:galaxy\s*)?([sazmfg])\s*(\d{1,2})(?:\s*(ultra|plus|fe|edge|lite))?\b/);
+  return m?m[1]+m[2]+(m[3]||""):null;
+}
 function matchingOffer(query:string,item:any):boolean {
   const title=String(item?.title||"");
-  const q=iphoneIdentity(query);
-  if(!q)return true;
-  const accessory=/\b(case|cover|protector|skin|bumper|tempered glass|charger|cable|replacement|dummy|housing|screen guard|back glass|lens guard|sticker|wrap|display assembly)\b/i;
-  if(accessory.test(query))return true;
-  if(accessory.test(title)||/\b(?:compatible with|for)\s+(?:apple\s+)?iphone\b/i.test(title))return false;
-  const t=iphoneIdentity(title);
-  if(!t||t.model!==q.model||(q.storage!==null&&t.storage!==q.storage))return false;
-  const used=/\b(refurbished|renewed|pre[\s-]?owned|used|second[\s-]?hand|open[\s-]?box|unboxed|reconditioned|fair grade)\b/i;
-  if(used.test(title+" "+String(item.condition||""))!==used.test(query))return false;
-  // Reject accessory-like prices even when the listing title is misleading.
-  return Number(item.extracted_price)>=5000;
+  const q=normalizeMatch(query),t=normalizeMatch(title);
+  if(!q||!t)return false;
+  const accessory=/\b(case|cover|protector|skin|bumper|tempered glass|charger|cable|replacement|dummy|housing|screen guard|back glass|lens guard|sticker|wrap|display assembly|spare parts|adapter|remote control|mount|stand|strap|pouch|sleeve|ear pads|ear tips)\b/;
+  const requestedAccessory=accessory.test(q);
+  if(!requestedAccessory&&(accessory.test(t)||/\bcompatible with\b/.test(t)))return false;
+  const used=/\b(refurbished|renewed|pre owned|preowned|used|second hand|open box|unboxed|reconditioned|fair grade)\b/;
+  if(used.test(t+" "+normalizeMatch(String(item.condition||"")))!==used.test(q))return false;
+  const ip=iphoneIdentity(query);
+  if(ip&&!requestedAccessory){
+    const it=iphoneIdentity(title);
+    if(!it||it.model!==ip.model||(ip.storage!==null&&it.storage!==ip.storage)||Number(item.extracted_price)<5000)return false;
+  }
+  if(/\b(samsung|galaxy)\b/.test(q)&&!requestedAccessory){
+    const g=galaxyIdentity(q);
+    if(g&&galaxyIdentity(t)!==g)return false;
+  }
+  // Require every meaningful query token, including model numbers and capacities.
+  const ignored=new Set(["buy","online","price","best","deal","deals","in","india","the","a","an","with","for","and","of","new","original","compare","latest","rs","rupees","refurbished","renewed","used","pre","owned","open","box"]);
+  const tokens=q.split(" ").filter(x=>!ignored.has(x));
+  const compact=t.replace(/\s/g,"");
+  const words=new Set(t.split(" "));
+  for(const token of tokens){
+    if(words.has(token))continue;
+    if(/\d/.test(token)&&token.length>=3&&compact.includes(token)&&! /^\d+$/.test(token))continue;
+    if(token.length>3&&words.has(token.endsWith("s")?token.slice(0,-1):token+"s"))continue;
+    return false;
+  }
+  // Do not mix explicitly different variants of named models.
+  const modelSpecific=/\b(?:iphone|galaxy|pixel|redmi|oneplus|macbook|ipad|airpods|watch|thinkpad|ideapad|vivobook|zenbook|elitebook|probook)\b/.test(q)||tokens.some(x=>/[a-z]\d|\d[a-z]/.test(x));
+  if(modelSpecific&&!requestedAccessory){
+    for(const variant of ["pro max","ultra","plus","mini","lite","fe","max","pro","edge"]){
+      const re=new RegExp("\\b"+variant+"\\b");
+      if(re.test(t)&&!re.test(q))return false;
+    }
+  }
+  return tokens.length>0;
 }
 
 function mapShoppingResults(results: any[]) {
@@ -466,13 +498,13 @@ Respond in JSON with the following structure:
     }
 
     // Try live prices first; fall back to estimated offers
-    const searchName = query && iphoneIdentity(query) ? query : detectedProductName;
-    if(query && iphoneIdentity(query)) detectedProductName=query.trim();
+    const searchName = query?.trim() || detectedProductName;
+    if(query?.trim()) detectedProductName=query.trim();
     const live = await fetchLiveOffers(searchName);
     const { offers, priceRange, totalSavings } = live
       ? live
       : (process.env.SERPAPI_KEY || iphoneIdentity(searchName)) ? {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0} : generateRealisticOffers(detectedProductName, category);
-    const priceSource = live ? "live" : "estimated";
+    const priceSource = live || process.env.SERPAPI_KEY ? "live" : "estimated";
     const queryId = `search-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
     return {
