@@ -1,9 +1,13 @@
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { Bell, Plus, Trash2, ExternalLink, CheckCircle2, X, Target } from "lucide-react";
 import { PriceAlert } from "../types";
+import { apiUrl } from "../lib/api-url";
+import { usableProductImage } from "../lib/productImages";
 
 interface PriceAlertsViewProps {
   alerts: PriceAlert[];
+  imageCandidates: Record<string,string[]>;
+  onImageRecovered: (id:string,image:string)=>void;
   onRemoveAlert: (id: string) => void;
   onAddCustomAlert: (productName: string, currentPrice: number, targetPrice: number, platform: string, productUrl: string, imageUri: string | null) => void;
 }
@@ -25,7 +29,54 @@ function CircleProgress({ pct, size = 56 }: { pct: number; size?: number }) {
   );
 }
 
-export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, onRemoveAlert, onAddCustomAlert }) => {
+// Share in-flight lookups so repeated alerts for the same product only make one call.
+const thumbnailLookups = new Map<string,{at:number,promise:Promise<string[]>}>();
+let activeLookups=0;
+const waitingLookups: (()=>void)[]=[];
+function queuedThumbnail(name:string):Promise<string[]> {
+  return new Promise(resolve=>{
+    const start=()=>{
+      activeLookups++;
+      fetch(apiUrl("/api/product-thumbnail?name="+encodeURIComponent(name)))
+        .then(res=>res.ok?res.json():null)
+        .then(data=>Array.isArray(data?.images)?data.images.filter(usableProductImage):[])
+        .catch(()=>[])
+        .then(resolve)
+        .finally(()=>{activeLookups--;waitingLookups.shift()?.();});
+    };
+    if(activeLookups<2)start();else waitingLookups.push(start);
+  });
+}
+function lookupThumbnail(name:string):Promise<string[]> {
+  const key=name.trim().toLowerCase();
+  const cached=thumbnailLookups.get(key);
+  if(cached && Date.now()-cached.at<5*60*1000) return cached.promise;
+  const promise=queuedThumbnail(name);
+  thumbnailLookups.set(key,{at:Date.now(),promise});
+  if(thumbnailLookups.size>100) thumbnailLookups.delete(thumbnailLookups.keys().next().value!);
+  return promise;
+}
+function AlertImage({alert,candidates,onRecovered}:{alert:PriceAlert;candidates:string[];onRecovered:(id:string,image:string)=>void}) {
+  const [failed,setFailed]=useState<string[]>([]);
+  const [remote,setRemote]=useState<string[]>([]);
+  const [lookedUp,setLookedUp]=useState(false);
+  const source=[...candidates,...remote].find(url=>!failed.includes(url));
+  useEffect(()=>{
+    if(source || lookedUp) return;
+    let active=true;
+    lookupThumbnail(alert.productName).then(images=>{
+      if(active){setRemote(images);setLookedUp(true);}
+    });
+    return ()=>{active=false;};
+  },[source,lookedUp,alert.productName]);
+  if(!source) return <div className="w-9 h-9 rounded-lg bg-slate-800/30 flex items-center justify-center" title={lookedUp?"Product photo unavailable":"Finding product photo"}><Bell className="w-5 h-5" style={{color:"var(--pl-muted,#64748b)"}}/></div>;
+  return <img key={source} src={source} alt={alert.productName} loading="lazy" decoding="async" referrerPolicy="no-referrer"
+    onError={()=>setFailed(prev=>prev.includes(source)?prev:[...prev,source])}
+    onLoad={()=>{if(source!==alert.imageUri && /^https:\/\//i.test(source))onRecovered(alert.id,source);}}
+    className="w-9 h-9 rounded-lg bg-white object-contain" />;
+}
+
+export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, imageCandidates, onImageRecovered, onRemoveAlert, onAddCustomAlert }) => {
   const [modalOpen, setModalOpen] = useState(false);
   const [productName, setProductName] = useState("");
   const [currentPrice, setCurrentPrice] = useState(19990);
@@ -102,12 +153,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, onRemo
                   <div className="relative shrink-0">
                     <CircleProgress pct={progressPct} size={56} />
                     <div className="absolute inset-0 flex items-center justify-center">
-                      <img
-                        loading="lazy" decoding="async" src={alert.imageUri || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"}
-                        alt={alert.productName}
-                        onError={(e) => { if (e.currentTarget.getAttribute("src") !== "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E") e.currentTarget.src = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='12' fill='%23e9e5f2'/%3E%3Cpath d='M25 38h50v40H25zM25 38l25-14 25 14M50 24v54' fill='none' stroke='%23776b95' stroke-width='3'/%3E%3C/svg%3E"; }}
-                        className="w-9 h-9 rounded-lg object-cover"
-                      />
+                      <AlertImage alert={alert} candidates={imageCandidates[alert.id] || []} onRecovered={onImageRecovered} />
                     </div>
                   </div>
 
