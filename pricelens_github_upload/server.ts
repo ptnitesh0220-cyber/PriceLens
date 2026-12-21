@@ -495,7 +495,7 @@ Respond in JSON with the following structure:
           }
         }
       } catch (geminiError: any) {
-        console.log("Utilizing PriceLens neural local engine for product extraction.");
+        console.warn("Gemini product recognition failed", { mode: image ? "image" : "text", status: geminiError?.status ?? geminiError?.code ?? "unknown", name: geminiError?.name ?? "Error" });
       }
     }
 
