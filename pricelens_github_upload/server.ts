@@ -434,7 +434,7 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
             : "image/jpeg";
 
           const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
             contents: [
               {
                 inlineData: {
@@ -471,7 +471,7 @@ Respond in JSON with the following structure:
           }
         } else if (query) {
           const response = await ai.models.generateContent({
-            model: "gemini-2.5-flash",
+            model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
             contents: `The user wants to compare prices for: "${query}". Identify the refined product title, brand, and category in JSON:
 {
   "productName": "Refined title",
