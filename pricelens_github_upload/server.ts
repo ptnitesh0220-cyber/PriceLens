@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import { productImageScore, usableProductImage } from "./src/lib/productImages";
 import { dbManager, UserRecord, WishlistRecord, SearchHistoryRecord, PriceAlertRecord } from "./src/lib/db";
 
 dotenv.config();
@@ -305,7 +306,9 @@ async function requestLiveOffers(productName: string) {
       return null;
     }
     const json: any = await resp.json();
-    const mapped = mapShoppingResults(json.shopping_results || []);
+    const results = Array.isArray(json.shopping_results) ? json.shopping_results : [];
+    const mapped = mapShoppingResults(results);
+    if (mapped) Object.assign(mapped,{imageCandidates:results.filter((item:any)=>usableProductImage(item.thumbnail)&&typeof item.title==="string").slice(0,40).map((item:any)=>({title:item.title,image:item.thumbnail}))});
     if (mapped) {
       liveCache.delete(cacheKey);
       liveCache.set(cacheKey, { at: Date.now(), data: mapped });
@@ -516,6 +519,40 @@ app.get("/api/trending-products", (req, res) => {
   res.set("Cache-Control", "public, max-age=120");
   res.json(trending);
 });
+// Missing saved/hand-entered alert photos: recover a matching product image,
+// without running AI analysis or changing saved prices. Bound requests and cache.
+const thumbnailCache = new Map<string,{at:number,images:string[]}>();
+const thumbnailPending = new Map<string,Promise<string[]>>();
+app.get("/api/product-thumbnail", async (req,res)=>{
+  const name=typeof req.query.name==="string"?req.query.name.trim():"";
+  if(!name || name.length>240) return res.status(400).json({images:[]});
+  const key=name.toLowerCase();
+  const cached=thumbnailCache.get(key);
+  if(cached && Date.now()-cached.at<5*60*1000) return res.json({images:cached.images});
+  let pending=thumbnailPending.get(key);
+  if(!pending){
+    if(thumbnailPending.size>=3) return res.status(503).json({images:[]});
+    pending=(async()=>{
+      const live=await fetchLiveOffers(name);
+      const sources=[...(live?.imageCandidates || []),...(live?.offers || []).map((o:any)=>({title:o.title,image:o.imageUrl}))];
+      const matching=sources.filter((item:any)=>usableProductImage(item.image)&&typeof item.title==="string")
+        .map((item:any)=>({...item,score:productImageScore(name,item.title)}))
+        .filter((item:any)=>item.score>0).sort((a:any,b:any)=>b.score-a.score);
+      const images=[...new Set<string>(matching.map((item:any)=>item.image))].slice(0,3);
+      // Catalog image is a final fallback only when its title actually matches.
+      const catalog=dbManager.getTrendingProducts().filter(item=>usableProductImage(item.image)&&productImageScore(name,item.name)>0).sort((a,b)=>productImageScore(name,b.name)-productImageScore(name,a.name))[0];
+      if(catalog && !images.includes(catalog.image)) images.push(catalog.image);
+      thumbnailCache.set(key,{at:Date.now(),images});
+      while(thumbnailCache.size>150) thumbnailCache.delete(thumbnailCache.keys().next().value!);
+      return images;
+    })();
+    thumbnailPending.set(key,pending);
+  }
+  try {return res.json({images:await pending});}
+  catch {return res.json({images:[]});}
+  finally {if(thumbnailPending.get(key)===pending) thumbnailPending.delete(key);}
+});
+
 // 3. API: Search Catalog Products
 app.get("/api/products/search", (req, res) => {
   const q = req.query.q as string;
