@@ -95,6 +95,7 @@ export default function App() {
   const [wishlist, setWishlist] = useState<WishlistItem[]>([]);
   const [priceAlerts, setPriceAlerts] = useState<PriceAlert[]>([]);
   const [trending, setTrending] = useState<TrendingItem[]>([]);
+  const [confirmation, setConfirmation] = useState<{detected:string; value:string} | null>(null);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
   const activeRequest = React.useRef<AbortController | null>(null);
 
@@ -164,6 +165,7 @@ export default function App() {
   // Preserve the original scan presentation for fast responses without adding
   // extra waiting to already-slow requests. Superseded searches stay cancelled.
   const performAnalysis = async (image: string | null, query?: string) => {
+    setConfirmation(null);
     activeRequest.current?.abort();
     const controller = new AbortController();
     activeRequest.current = controller;
@@ -202,9 +204,7 @@ export default function App() {
       if (!isCurrent()) return;
       if (data.offers.length === 0) {
         if (image && data.queryId.startsWith("confirm-model-")) {
-          const model = window.prompt(`Detected: ${data.detectedProductName}. Confirm the exact product model and storage/variant if applicable:`, data.detectedProductName);
-          if (model?.trim() && model.trim().toLowerCase() !== data.detectedProductName.trim().toLowerCase()) { void performAnalysis(null, model.trim()); return; }
-          setAnalysisError("Please enter the exact product model in the search box to compare matching prices.");
+          setConfirmation({detected:data.detectedProductName,value:data.detectedProductName});
           return;
         }
         setAnalysisError(image ? "No matching product found. Try a clearer photo or search by exact model." : "No products found. Check your spelling or try another product.");
@@ -533,6 +533,16 @@ const handleSetPriceAlert = (
         })}
       </nav>
 
+      {confirmation && (
+        <div className="fixed inset-0 z-[80] flex items-center justify-center bg-black/60 p-4" role="presentation">
+          <form role="dialog" aria-modal="true" aria-labelledby="confirm-model-title" className="w-full max-w-md rounded-2xl border border-slate-300 bg-white p-6 text-slate-900 shadow-2xl" onSubmit={e=>{e.preventDefault(); const value=confirmation.value.trim(); if(value && value.toLowerCase()!==confirmation.detected.toLowerCase()) void performAnalysis(null,value);}}>
+            <h2 id="confirm-model-title" className="text-xl font-bold">Confirm your product model</h2>
+            <p className="mt-2 text-sm text-slate-600">Detected: {confirmation.detected}. Enter the exact model and storage or variant if applicable.</p>
+            <input autoFocus aria-label="Exact product model" className="mt-4 w-full rounded-xl border border-slate-300 bg-white p-3 text-slate-900" value={confirmation.value} onChange={e=>setConfirmation({...confirmation,value:e.target.value})}/>
+            <div className="mt-5 flex justify-end gap-3"><button type="button" className="rounded-xl border px-4 py-2" onClick={()=>{setConfirmation(null);setAnalysisError("Search by exact model to compare matching prices.");}}>Cancel</button><button type="submit" disabled={!confirmation.value.trim() || confirmation.value.trim().toLowerCase()===confirmation.detected.toLowerCase()} className="rounded-xl bg-red-600 px-4 py-2 font-semibold text-white disabled:opacity-50">Confirm & Compare</button></div>
+          </form>
+        </div>
+      )}
       {/* Auth Modal */}
       {authOpen && (
         <Suspense fallback={<div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/80" role="status">Loading...</div>}>
