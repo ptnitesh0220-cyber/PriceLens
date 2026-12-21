@@ -35,9 +35,11 @@ import {
   getPriceAlerts, 
   addPriceAlert, 
   removePriceAlert,
+  updatePriceAlertImage,
   startUserDataSync
 } from "./lib/storage";
 import { apiUrl } from "./lib/api-url";
+import { productImageScore, usableProductImage } from "./lib/productImages";
 
 import { 
   UserProfile, 
@@ -262,6 +264,29 @@ const handleSetPriceAlert = (
     refreshUserData();
   };
 
+  // Recover missing images from the same account's saved product data.
+  const alertImages = React.useMemo(() => {
+    const sources: { title: string; url?: string; image: string | null | undefined }[] = [
+      ...wishlist.flatMap(w => [{title:w.product.title,url:w.product.productUrl,image:w.product.imageUrl || w.imageUri},{title:w.productName,image:w.imageUri}]),
+      ...searchHistory.flatMap(h => [
+        ...(h.resultData?.offers || []).map(o=>({title:o.title,url:o.productUrl,image:o.imageUrl})),
+        {title:h.productName,image:h.imageUri || h.resultData?.imageUri}
+      ])
+    ];
+    return Object.fromEntries(priceAlerts.map(alert => {
+      const candidates = sources
+        .map(source=>({image:source.image,score:productImageScore(alert.productName,source.title) + (source.url && source.url===alert.productUrl && productImageScore(alert.productName,source.title)>0 ? 50 : 0)}))
+        .filter(source=>source.score>0 && usableProductImage(source.image))
+        .sort((a,b)=>b.score-a.score)
+        .map(source=>source.image as string);
+      return [alert.id,[...new Set([alert.imageUri,...candidates].filter(usableProductImage))].slice(0,5)];
+    }));
+  }, [priceAlerts,wishlist,searchHistory]);
+
+  const handleRecoveredAlertImage = (id: string, image: string) => {
+    if (updatePriceAlertImage(id,image)) refreshUserData();
+  };
+
   const handleRemoveAlert = (id: string) => {
     removePriceAlert(id);
     refreshUserData();
@@ -437,7 +462,9 @@ const handleSetPriceAlert = (
             {/* Price Alerts View */}
             {activeTab === "alerts" && (
               <PriceAlertsView
-                alerts={priceAlerts.map(alert => { const match = [...wishlist.map(w => w.product), ...searchHistory.flatMap(h => h.resultData?.offers || [])].find(o => o.productUrl === alert.productUrl && o.title === alert.productName && o.imageUrl); return {...alert, imageUri: match?.imageUrl || alert.imageUri}; })}
+                alerts={priceAlerts}
+                imageCandidates={alertImages}
+                onImageRecovered={handleRecoveredAlertImage}
                 onRemoveAlert={handleRemoveAlert}
                 onAddCustomAlert={handleAddCustomAlert}
               />
