@@ -201,7 +201,13 @@ export default function App() {
       }
       if (!isCurrent()) return;
       if (data.offers.length === 0) {
-        setAnalysisError("No products found. Check your spelling or try another product.");
+        if (image && data.queryId.startsWith("confirm-model-")) {
+          const model = window.prompt(`Detected: ${data.detectedProductName}. Confirm the exact product model and storage/variant if applicable:`, data.detectedProductName);
+          if (model?.trim() && model.trim().toLowerCase() !== data.detectedProductName.trim().toLowerCase()) { void performAnalysis(null, model.trim()); return; }
+          setAnalysisError("Please enter the exact product model in the search box to compare matching prices.");
+          return;
+        }
+        setAnalysisError(image ? "No matching product found. Try a clearer photo or search by exact model." : "No products found. Check your spelling or try another product.");
         return;
       }
       setAnalysisResult(data);
