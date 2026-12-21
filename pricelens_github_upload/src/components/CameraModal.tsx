@@ -19,6 +19,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isFlash, setIsFlash] = useState(false);
   const [captured, setCaptured] = useState<string | null>(null);
+  const [ready, setReady] = useState(false);
   const [facingMode, setFacingMode] = useState<"user" | "environment">("environment");
 
   useEffect(() => {
@@ -36,6 +37,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
 
   const startCamera = async () => {
     setCameraError(null);
+    setReady(false);
     setCaptured(null);
     try {
       if (streamRef.current) {
@@ -69,13 +71,21 @@ export const CameraModal: React.FC<CameraModalProps> = ({
     }
   };
 
+  useEffect(() => {
+    if (!captured && videoRef.current && streamRef.current) {
+      videoRef.current.srcObject = streamRef.current;
+      videoRef.current.play().catch(() => {});
+    }
+  }, [captured]);
+
   const handleTakeSnap = () => {
     if (!videoRef.current || !canvasRef.current) return;
     const video = videoRef.current;
     const canvas = canvasRef.current;
     
-    canvas.width = video.videoWidth || 640;
-    canvas.height = video.videoHeight || 480;
+    if (video.readyState < 2 || !video.videoWidth || !video.videoHeight) return;
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
 
     const ctx = canvas.getContext("2d");
     if (ctx) {
@@ -149,6 +159,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
             <div className="relative w-full h-full">
               <video
                 ref={videoRef}
+                onLoadedData={() => setReady(true)}
                 autoPlay
                 playsInline
                 muted
@@ -204,7 +215,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
             {captured ? (
               <div className="flex items-center gap-2">
                 <button
-                  onClick={() => setCaptured(null)}
+                  onClick={() => { setReady(false); setCaptured(null); }}
                   className="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition"
                 >
                   Retake Photo
@@ -220,7 +231,7 @@ export const CameraModal: React.FC<CameraModalProps> = ({
             ) : (
               <button
                 onClick={handleTakeSnap}
-                disabled={!!cameraError}
+                disabled={!!cameraError || !ready}
                 className="px-6 py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-cyan-500 hover:from-blue-500 hover:to-cyan-400 text-white font-bold text-xs shadow-lg shadow-cyan-950/60 transition flex items-center gap-2"
               >
                 <Camera className="w-4 h-4" />
