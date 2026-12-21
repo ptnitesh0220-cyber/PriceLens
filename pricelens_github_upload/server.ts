@@ -573,7 +573,7 @@ app.post("/api/analyze-product", async (req,res) => {
         }
       }
     } else data = await analyzeProduct(image,query,category);
-    res.json({...data,queryId:`search-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:new Date().toISOString()});
+    res.json({...data,queryId:data.queryId.startsWith("confirm-model-") ? data.queryId : `search-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:new Date().toISOString()});
   } catch(error) {
     console.error("Product analysis error:",error);
     res.status(500).json({error:"Failed to analyze product. Please try again."});
