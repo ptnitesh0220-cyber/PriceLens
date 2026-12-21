@@ -2,7 +2,7 @@ import express from "express";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
-import { productImageScore, usableProductImage } from "./src/lib/productImages";
+import { productImageScore, usableProductImage, compactProductModelQuery } from "./src/lib/productImages";
 import { dbManager, UserRecord, WishlistRecord, SearchHistoryRecord, PriceAlertRecord } from "./src/lib/db";
 
 dotenv.config();
@@ -533,11 +533,17 @@ app.get("/api/product-thumbnail", async (req,res)=>{
   if(!pending){
     if(thumbnailPending.size>=3) return res.status(503).json({images:[]});
     pending=(async()=>{
-      const live=await fetchLiveOffers(name);
-      const sources=[...(live?.imageCandidates || []),...(live?.offers || []).map((o:any)=>({title:o.title,image:o.imageUrl}))];
-      const matching=sources.filter((item:any)=>usableProductImage(item.image)&&typeof item.title==="string")
-        .map((item:any)=>({...item,score:productImageScore(name,item.title)}))
-        .filter((item:any)=>item.score>0).sort((a:any,b:any)=>b.score-a.score);
+      const matchingImages=(live:Awaited<ReturnType<typeof fetchLiveOffers>>)=>{
+        const sources=[...(live?.imageCandidates || []),...(live?.offers || []).map((o:any)=>({title:o.title,image:o.imageUrl}))];
+        return sources.filter((item:any)=>usableProductImage(item.image)&&typeof item.title==="string")
+          .map((item:any)=>({...item,score:productImageScore(name,item.title)}))
+          .filter((item:any)=>item.score>0).sort((a:any,b:any)=>b.score-a.score);
+      };
+      let matching=matchingImages(await fetchLiveOffers(name));
+      const compact=compactProductModelQuery(name);
+      if(!matching.length && compact && compact.toLowerCase()!==key){
+        matching=matchingImages(await fetchLiveOffers(compact));
+      }
       const images=[...new Set<string>(matching.map((item:any)=>item.image))].slice(0,3);
       // Catalog image is a final fallback only when its title actually matches.
       const catalog=dbManager.getTrendingProducts().filter(item=>usableProductImage(item.image)&&productImageScore(name,item.name)>0).sort((a,b)=>productImageScore(name,b.name)-productImageScore(name,a.name))[0];
