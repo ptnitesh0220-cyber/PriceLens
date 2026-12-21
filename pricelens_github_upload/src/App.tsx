@@ -112,7 +112,7 @@ export default function App() {
   }, []);
 
   const refreshUserData = () => {
-    setSearchHistory(getSearchHistory());
+    setSearchHistory(getSearchHistory().filter(item => Array.isArray(item.resultData?.offers) && item.resultData.offers.length > 0));
     setWishlist(getWishlist());
     setPriceAlerts(getPriceAlerts());
   };
@@ -200,6 +200,10 @@ export default function App() {
         });
       }
       if (!isCurrent()) return;
+      if (data.offers.length === 0) {
+        setAnalysisError("No products found. Check your spelling or try another product.");
+        return;
+      }
       setAnalysisResult(data);
       try { addSearchHistory(data); refreshUserData(); }
       catch (error) { console.error("Unable to save search history:", error); }
@@ -218,7 +222,10 @@ export default function App() {
     setIsScanning(false);
     setAnalysisError(null);
     setPlatformFilter("All");
-    setAnalysisResult(item.resultData);
+    if (!item.resultData?.offers?.length) {
+      setAnalysisResult(null);
+      setAnalysisError("No products found. Check your spelling or try another product.");
+    } else setAnalysisResult(item.resultData);
     setCurrentImage(item.imageUri);
     setActiveTab("results");
   };
