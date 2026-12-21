@@ -230,6 +230,29 @@ function cleanStoreName(source: string): string {
   return s || "Online Store";
 }
 
+// Filter before selecting the cheapest listing per retailer.
+function iphoneIdentity(value: string) {
+  const v=value.toLowerCase().replace(/[-–]/g," ");
+  const m=v.match(/\biphone\s*(\d{1,2}|se|xr|xs|x)(?:\s*(pro\s*max|pro|plus|mini|max|e))?\b/);
+  if(!m)return null;
+  const storage=v.match(/\b(\d+)\s*(gb|tb)\b/);
+  return {model:m[1]+(m[2]||"").replace(/\s/g,""),storage:storage?Number(storage[1])*(storage[2]==="tb"?1024:1):null};
+}
+function matchingOffer(query:string,item:any):boolean {
+  const title=String(item?.title||"");
+  const q=iphoneIdentity(query);
+  if(!q)return true;
+  const accessory=/\b(case|cover|protector|skin|bumper|tempered glass|charger|cable|replacement|dummy|housing|screen guard|back glass|lens guard|sticker|wrap|display assembly)\b/i;
+  if(accessory.test(query))return true;
+  if(accessory.test(title)||/\b(?:compatible with|for)\s+(?:apple\s+)?iphone\b/i.test(title))return false;
+  const t=iphoneIdentity(title);
+  if(!t||t.model!==q.model||(q.storage!==null&&t.storage!==q.storage))return false;
+  const used=/\b(refurbished|renewed|pre[\s-]?owned|used|second[\s-]?hand|open[\s-]?box|unboxed|reconditioned|fair grade)\b/i;
+  if(used.test(title+" "+String(item.condition||""))!==used.test(query))return false;
+  // Reject accessory-like prices even when the listing title is misleading.
+  return Number(item.extracted_price)>=5000;
+}
+
 function mapShoppingResults(results: any[]) {
   const cheapestPerStore = new Map<string, any>();
   for (const item of results || []) {
@@ -307,8 +330,9 @@ async function requestLiveOffers(productName: string) {
     }
     const json: any = await resp.json();
     const results = Array.isArray(json.shopping_results) ? json.shopping_results : [];
-    const mapped = mapShoppingResults(results);
-    if (mapped) Object.assign(mapped,{imageCandidates:results.filter((item:any)=>usableProductImage(item.thumbnail)&&typeof item.title==="string").slice(0,40).map((item:any)=>({title:item.title,image:item.thumbnail}))});
+    const filtered = results.filter((item:any)=>matchingOffer(productName,item));
+    const mapped = mapShoppingResults(filtered);
+    if (mapped) Object.assign(mapped,{imageCandidates:filtered.filter((item:any)=>usableProductImage(item.thumbnail)&&typeof item.title==="string").slice(0,40).map((item:any)=>({title:item.title,image:item.thumbnail}))});
     if (mapped) {
       liveCache.delete(cacheKey);
       liveCache.set(cacheKey, { at: Date.now(), data: mapped });
@@ -442,10 +466,12 @@ Respond in JSON with the following structure:
     }
 
     // Try live prices first; fall back to estimated offers
-    const live = await fetchLiveOffers(detectedProductName);
+    const searchName = query && iphoneIdentity(query) ? query : detectedProductName;
+    if(query && iphoneIdentity(query)) detectedProductName=query.trim();
+    const live = await fetchLiveOffers(searchName);
     const { offers, priceRange, totalSavings } = live
       ? live
-      : generateRealisticOffers(detectedProductName, category);
+      : (process.env.SERPAPI_KEY || iphoneIdentity(searchName)) ? {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0} : generateRealisticOffers(detectedProductName, category);
     const priceSource = live ? "live" : "estimated";
     const queryId = `search-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 
