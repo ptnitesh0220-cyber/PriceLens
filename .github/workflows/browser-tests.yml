@@ -39,7 +39,7 @@ jobs:
               await page.route('**/api/trending*',r=>r.fulfill({json:[]}));
               const response=await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
               expect(response.status()).toBeLessThan(400);
-              const search=page.getByRole('textbox',{name:'Search products'});
+              const search=page.getByRole('combobox',{name:'Search products'});
               await expect(search).toBeVisible({timeout:30000});
               await search.fill('Gold Earrings');
               await expect(page.getByRole('listbox',{name:'Product suggestions'})).toBeVisible();
