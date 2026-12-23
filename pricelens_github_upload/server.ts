@@ -364,22 +364,33 @@ function mapShoppingResults(results: any[]) {
   };
 }
 
-async function fetchLiveOffers(productName: string) {
+async function fetchLiveOffers(productName: string, strict=false) {
   const cacheKey = productName.toLowerCase().trim();
   const cached = liveCache.get(cacheKey);
   if (cached && Date.now() - cached.at < LIVE_CACHE_MS) return cached.data;
   const existing = liveInFlight.get(cacheKey);
-  if (existing) return existing;
+  if (existing) {try{return await existing;}catch(e){if(strict)throw e;return null;}}
   const pending = requestLiveOffers(productName);
   liveInFlight.set(cacheKey, pending);
-  try { return await pending; }
+  try { return await pending; } catch(e){if(strict)throw e;return null;}
   finally { liveInFlight.delete(cacheKey); }
 }
 
 let serpCooldownUntil=0;
+let serperCooldownUntil=0;
 async function requestLiveOffers(productName:string) {
-  const primary=Date.now()<serpCooldownUntil ? null : await requestSerpOffers(productName);
-  if(primary)return primary;
+  let completed=false;
+  for(const [enabled,request] of [
+    [Boolean(process.env.SERPER_API_KEY?.trim()) && Date.now()>=serperCooldownUntil,requestSerperOffers],
+    [Boolean(process.env.SERPAPI_KEY?.trim()) && Date.now()>=serpCooldownUntil,requestSerpOffers]
+  ] as const){
+    if(!enabled)continue;
+    try{const result=await request(productName);completed=true;if(result)return result;}catch{/* provider logged sanitized error */}
+  }
+  if(!completed)throw new Error("SHOPPING_UNAVAILABLE");
+  return null;
+}
+async function requestSerperOffers(productName:string) {
   const key=process.env.SERPER_API_KEY?.trim();
   if(!key)return null;
   try {
@@ -387,10 +398,11 @@ async function requestLiveOffers(productName:string) {
       method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},
       body:JSON.stringify({q:productName.replace(/(\d+)\s*(GB|TB)\b/gi,"$1 $2"),gl:"in",hl:"en"}),signal:AbortSignal.timeout(15000)
     });
-    if(!response.ok){console.warn("Serper shopping status:",response.status);return null;}
+    if(!response.ok){console.warn("Serper shopping status:",response.status);if(response.status===429)serperCooldownUntil=Date.now()+60000;throw new Error("Shopping provider unavailable");}
     const json=await response.json();
     const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number(x.price.replace(/[^0-9.]/g,"")),thumbnail:x.imageUrl,product_link:x.link,reviews:x.ratingCount}));
     const filtered=results.filter((x:any)=>matchingOffer(productName,x));
+    console.info('Shopping match counts', {provider:'Serper',received:json.shopping?.length||0,priced:results.length,matched:filtered.length});
     const mapped=mapShoppingResults(filtered);
     if(mapped){
       Object.assign(mapped,{imageCandidates:filtered.filter((x:any)=>usableProductImage(x.thumbnail)).slice(0,40).map((x:any)=>({title:x.title,image:x.thumbnail}))});
@@ -398,7 +410,7 @@ async function requestLiveOffers(productName:string) {
       while(liveCache.size>LIVE_CACHE_LIMIT){const oldest=liveCache.keys().next().value;if(oldest===undefined)break;liveCache.delete(oldest);}
     }
     return mapped;
-  }catch{console.warn("Serper shopping request failed");return null;}
+  }catch{console.warn("Serper shopping request failed");throw new Error("Shopping provider unavailable");}
 }
 async function requestSerpOffers(productName: string) {
   const key = process.env.SERPAPI_KEY;
@@ -418,11 +430,12 @@ async function requestSerpOffers(productName: string) {
     if (!resp.ok) {
       console.error("SerpApi error status:", resp.status);
       if(resp.status===429)serpCooldownUntil=Date.now()+30*60*1000;
-      return null;
+      throw new Error("Shopping provider unavailable");
     }
     const json: any = await resp.json();
     const results = Array.isArray(json.shopping_results) ? json.shopping_results : [];
     const filtered = results.filter((item:any)=>matchingOffer(productName,item));
+    console.info("Shopping match counts",{provider:"SerpAPI",received:results.length,matched:filtered.length});
     const mapped = mapShoppingResults(filtered);
     if (mapped) Object.assign(mapped,{imageCandidates:filtered.filter((item:any)=>usableProductImage(item.thumbnail)&&typeof item.title==="string").slice(0,40).map((item:any)=>({title:item.title,image:item.thumbnail}))});
     if (mapped) {
@@ -436,8 +449,8 @@ async function requestSerpOffers(productName: string) {
     }
     return mapped;
   } catch (e) {
-    console.error("SerpApi request failed:", e);
-    return null;
+    console.warn("SerpApi request failed");
+    throw new Error("Shopping provider unavailable");
   }
 }
 
@@ -446,6 +459,13 @@ async function requestSerpOffers(productName: string) {
 // ----------------------------------------------------
 
 // 1. API: Product Lens Search & AI Analysis
+async function retryGemini<T>(call:()=>Promise<T>):Promise<T>{
+  try{return await call();}catch(e:any){
+    if(Number(e?.status??e?.code)!==503)throw e;
+    await new Promise(resolve=>setTimeout(resolve,1200));
+    return call();
+  }
+}
 async function analyzeProduct(image?: string, query?: string, userCategory?: string) {
 
     // First check if query matches real online product database catalog
@@ -494,7 +514,7 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
             ? image.split(";")[0].replace("data:", "") 
             : "image/jpeg";
 
-          const response = await ai.models.generateContent({
+          const response = await retryGemini(()=>ai.models.generateContent({
             model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
             contents: [
               {
@@ -519,7 +539,7 @@ Respond in JSON with the following structure:
             config: {
               responseMimeType: "application/json",
             },
-          });
+          }));
 
           const jsonText = response.text;
           if (jsonText) {
@@ -533,7 +553,7 @@ Respond in JSON with the following structure:
             if (parsed.keyFeatures && Array.isArray(parsed.keyFeatures)) keyFeatures = parsed.keyFeatures;
           }
         } else if (query) {
-          const response = await ai.models.generateContent({
+          const response = await retryGemini(()=>ai.models.generateContent({
             model: process.env.GEMINI_MODEL?.trim() || "gemini-3.5-flash-lite",
             contents: `The user wants to compare prices for: "${query}". Identify the refined product title, brand, and category in JSON:
 {
@@ -546,7 +566,7 @@ Respond in JSON with the following structure:
             config: {
               responseMimeType: "application/json",
             },
-          });
+          }));
 
           const jsonText = response.text;
           if (jsonText) {
@@ -571,7 +591,7 @@ Respond in JSON with the following structure:
     // Try live prices first; fall back to estimated offers
     const searchName = query?.trim() || detectedProductName;
     if(query?.trim()) detectedProductName=query.trim();
-    const live = await fetchLiveOffers(searchName);
+    const live = await fetchLiveOffers(searchName,true);
     const { offers, priceRange, totalSavings } = live
       ? live
       : {offers:[],priceRange:{min:0,max:0,avg:0},totalSavings:0};
@@ -626,7 +646,7 @@ app.post("/api/analyze-product", async (req,res) => {
         try {
           data = await pending;
           // Do not cache estimated fallback prices when the live service fails.
-          if (("priceSource" in data && data.priceSource === "live") || !process.env.SERPAPI_KEY) {
+          if (data.offers.length > 0) {
             analysisCache.delete(key);
             analysisCache.set(key,{at:Date.now(),data});
             while(analysisCache.size > 150) {
