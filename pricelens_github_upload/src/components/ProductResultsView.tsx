@@ -41,7 +41,7 @@ const PLATFORM_COLORS: Record<string, string> = {
 
 export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
   analysisResult, isScanning, analysisError, currentImage, onBack, onAddToWishlist,
-  onSetPriceAlert, wishlist, sortBy, setSortBy, platformFilter, setPlatformFilter, onNewSearch,
+  onSetPriceAlert, wishlist, searchHistory = [], suggestedProducts = [], sortBy, setSortBy, platformFilter, setPlatformFilter, onNewSearch,
   onSearch, onImageSelected, onOpenCamera
 }) => {
   const [searchQuery, setSearchQuery] = useState(
