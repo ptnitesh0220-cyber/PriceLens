@@ -54,8 +54,12 @@ jobs:
             await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
             const search=page.getByRole('combobox',{name:'Search products'});
             await expect(search).toBeVisible({timeout:30000});
+            const login=page.locator('.pl-auth-dialog');
+            await expect(login).toBeVisible({timeout:30000});
+            await login.locator('button').first().click();
+            await expect(login).toBeHidden();
             await search.fill('asdfxyz');
-            await page.getByRole('button',{name:'Compare Prices'}).click();
+            await page.getByRole('button',{name:'Compare Prices'}).click({timeout:10000});
             await expect(page.getByText('No products found. Check your spelling or try another product.',{exact:true})).toBeVisible({timeout:30000});
           });
           EOF
