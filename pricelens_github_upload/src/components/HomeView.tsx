@@ -94,14 +94,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
-  const popularQueries = ["Apple iPhone 16 128GB","Apple iPhone 15 128GB","Apple iPhone 17","Samsung Galaxy S24 Ultra","Samsung Galaxy S25","OnePlus 13","Redmi Note 14","Google Pixel 9","Apple MacBook Air M3","Apple MacBook Air M4","HP Pavilion laptop","Dell Inspiron laptop","Lenovo ThinkPad","ASUS Vivobook","Sony WH-1000XM5","Apple AirPods Pro","boAt headphones","JBL Bluetooth speaker","Canon EOS R50","Nikon Z30","DJI Osmo Pocket 3","Samsung Smart TV","LG washing machine","Nike sneakers","Adidas shoes","Apple Watch","Samsung Galaxy Watch","PlayStation 5","Keyboard","Mouse","Kingston SSD"];
+  const popularQueries = ["Apple iPhone 16 128GB","Apple iPhone 15 128GB","Apple iPhone 17","Samsung Galaxy S24 Ultra","Samsung Galaxy S25","OnePlus 13","Redmi Note 14","Google Pixel 9","Apple MacBook Air M3","Apple MacBook Air M4","HP Pavilion laptop","Dell Inspiron laptop","Lenovo ThinkPad","ASUS Vivobook","Sony WH-1000XM5","Apple AirPods Pro","boAt headphones","JBL Bluetooth speaker","Canon EOS R50","Nikon Z30","DJI Osmo Pocket 3","Samsung Smart TV","LG washing machine","Nike sneakers","Adidas shoes","Apple Watch","Samsung Galaxy Watch","PlayStation 5","Keyboard","Mouse","Kingston SSD","Gold Earrings","22K Gold Earrings","18K Gold Earrings","Gold Stud Earrings","Gold Hoop Earrings","Gold Jhumka Earrings","Gold Necklace","Gold Ring","Gold Chain","Gold Bracelet","Silver Earrings","Diamond Earrings","Water Bottle","Steel Water Bottle","School Bag","Backpack","Sunglasses","Perfume","Face Wash","Lipstick","Mixer Grinder","Air Fryer","Refrigerator","Dining Table","Office Chair","Cricket Bat","Football","Yoga Mat","Running Shoes","Cotton Shirt","Jeans","Saree","Kurti","Baby Stroller","Toys","Books"];
   const term = searchQuery.trim().toLowerCase();
   const candidates = [...searchHistory.filter(item => item.resultData?.offers?.length > 0).map(item => item.productName), ...trending.map(item => item.name), ...popularQueries];
   const seen = new Set<string>();
   const suggestions = term ? candidates.filter(name => {
     if (!name || seen.has(name.toLowerCase().replace(/[^a-z0-9]/g, ""))) return false;
     seen.add(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
-    return name.toLowerCase().split(/\s+/).some(word => word.startsWith(term)) || name.toLowerCase().includes(term);
+    return term.split(/\s+/).every(token => name.toLowerCase().split(/\s+/).some(word => word.startsWith(token)));
   }).sort((a,b) => Number(b.toLowerCase().startsWith(term))-Number(a.toLowerCase().startsWith(term))).slice(0,7) : [];
   const showSuggestions = suggestionsOpen && suggestions.length > 0;
   const chooseSuggestion = (name: string) => {
