@@ -95,6 +95,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [searchQuery, setSearchQuery] = useState("");
   const [suggestionsOpen, setSuggestionsOpen] = useState(false);
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const searchFormRef = useRef<HTMLFormElement | null>(null);
+  const suggestionTap = useRef<{ id: number; name: string; x: number; y: number } | null>(null);
+  const lastTouchSelection = useRef<{ name: string; at: number } | null>(null);
+
+  // Mobile input blur can fire before a suggestion receives its tap. Close only
+  // when the user actually interacts or moves keyboard focus outside the form.
+  useEffect(() => {
+    if (!suggestionsOpen) return;
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node && event.target !== document.body &&
+          !searchFormRef.current?.contains(event.target)) {
+        suggestionTap.current = null;
+        setSuggestionsOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [suggestionsOpen]);
   const popularQueries = ["Apple iPhone 16 128GB","Apple iPhone 15 128GB","Apple iPhone 17","Samsung Galaxy S24 Ultra","Samsung Galaxy S25","OnePlus 13","Redmi Note 14","Google Pixel 9","Apple MacBook Air M3","Apple MacBook Air M4","HP Pavilion laptop","Dell Inspiron laptop","Lenovo ThinkPad","ASUS Vivobook","Sony WH-1000XM5","Apple AirPods Pro","boAt headphones","JBL Bluetooth speaker","Canon EOS R50","Nikon Z30","DJI Osmo Pocket 3","Samsung Smart TV","LG washing machine","Nike sneakers","Adidas shoes","Apple Watch","Samsung Galaxy Watch","PlayStation 5","Keyboard","Mouse","Kingston SSD","Gold Earrings","22K Gold Earrings","18K Gold Earrings","Gold Stud Earrings","Gold Hoop Earrings","Gold Jhumka Earrings","Gold Necklace","Gold Ring","Gold Chain","Gold Bracelet","Silver Earrings","Diamond Earrings","Water Bottle","Steel Water Bottle","School Bag","Backpack","Sunglasses","Perfume","Face Wash","Lipstick","Mixer Grinder","Air Fryer","Refrigerator","Dining Table","Office Chair","Cricket Bat","Football","Yoga Mat","Running Shoes","Cotton Shirt","Jeans","Saree","Kurti","Baby Stroller","Toys","Books"];
   const term = searchQuery.trim().toLowerCase();
   const [remote, setRemote] = useState<{term:string;values:string[]}>({term:"",values:[]});
@@ -282,7 +304,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
         {/* SEARCH BAR */}
 
-        <form className="pl-home-search relative z-30" onSubmit={handleSubmit} role="search" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setSuggestionsOpen(false); }}>
+        <form ref={searchFormRef} className="pl-home-search relative z-30" onSubmit={handleSubmit} role="search">
 
           <div className="pl-home-search-box flex flex-wrap items-center gap-3 rounded-2xl border border-violet-500/20 bg-[#151222] p-3 shadow-lg transition focus-within:border-violet-500 sm:flex-nowrap">
 
@@ -333,14 +355,32 @@ export const HomeView: React.FC<HomeViewProps> = ({
           {showSuggestions && (
             <div id="pl-search-suggestions" role="listbox" aria-label="Product suggestions" className="pl-home-search-box absolute left-0 right-0 top-full mt-2 flex max-h-[50dvh] min-w-0 flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-violet-500/20 bg-[#151222] p-2 shadow-xl">
               {suggestions.map((name, i) => (
-                <div key={name} id={"pl-suggestion-"+i} role="option" aria-selected={activeSuggestion === i}
-                  onPointerDown={event => event.preventDefault()}
-                  onClick={() => chooseSuggestion(name)}
-                  className={"flex w-full min-w-0 shrink-0 cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm text-white hover:bg-violet-500/10 "+(activeSuggestion === i ? "bg-violet-500/15" : "")}>
+                <button type="button" tabIndex={-1} key={name} id={"pl-suggestion-"+i} role="option" aria-selected={activeSuggestion === i}
+                  onPointerDown={event => {
+                    if (event.pointerType === "touch" || event.pointerType === "pen") {
+                      suggestionTap.current = { id: event.pointerId, name, x: event.clientX, y: event.clientY };
+                    }
+                  }}
+                  onPointerCancel={() => { suggestionTap.current = null; }}
+                  onPointerUp={event => {
+                    const tap = suggestionTap.current;
+                    suggestionTap.current = null;
+                    if (tap?.id === event.pointerId && tap.name === name &&
+                        Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 10) {
+                      lastTouchSelection.current = { name, at: Date.now() };
+                      chooseSuggestion(name);
+                    }
+                  }}
+                  onClick={() => {
+                    const last = lastTouchSelection.current;
+                    if (last?.name === name && Date.now() - last.at < 750) return;
+                    chooseSuggestion(name);
+                  }}
+                  className={"flex w-full min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white hover:bg-violet-500/10 "+(activeSuggestion === i ? "bg-violet-500/15" : "")}>
                   <Search className="h-4 w-4 shrink-0 text-violet-400" />
                   <span className="min-w-0 flex-1 break-words whitespace-normal sm:truncate">{name}</span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-violet-400" />
-                </div>
+                </button>
               ))}
             </div>
           )}
