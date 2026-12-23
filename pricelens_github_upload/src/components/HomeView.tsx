@@ -331,14 +331,14 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
           </div>
           {showSuggestions && (
-            <div id="pl-search-suggestions" role="listbox" aria-label="Product suggestions" className="pl-home-search-box absolute left-0 right-0 top-full mt-2 overflow-hidden rounded-2xl border border-violet-500/20 bg-[#151222] p-2 shadow-xl">
+            <div id="pl-search-suggestions" role="listbox" aria-label="Product suggestions" className="pl-home-search-box absolute left-0 right-0 top-full mt-2 flex max-h-[50dvh] min-w-0 flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-violet-500/20 bg-[#151222] p-2 shadow-xl">
               {suggestions.map((name, i) => (
                 <div key={name} id={"pl-suggestion-"+i} role="option" aria-selected={activeSuggestion === i}
                   onPointerDown={event => event.preventDefault()}
                   onClick={() => chooseSuggestion(name)}
-                  className={"flex cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm text-white hover:bg-violet-500/10 "+(activeSuggestion === i ? "bg-violet-500/15" : "")}>
+                  className={"flex w-full min-w-0 shrink-0 cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-sm text-white hover:bg-violet-500/10 "+(activeSuggestion === i ? "bg-violet-500/15" : "")}>
                   <Search className="h-4 w-4 shrink-0 text-violet-400" />
-                  <span className="min-w-0 flex-1 truncate">{name}</span>
+                  <span className="min-w-0 flex-1 break-words whitespace-normal sm:truncate">{name}</span>
                   <ArrowRight className="h-4 w-4 shrink-0 text-violet-400" />
                 </div>
               ))}
