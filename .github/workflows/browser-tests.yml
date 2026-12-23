@@ -46,6 +46,18 @@ jobs:
               expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
             });
           }
+          test('Invalid product response shows error without consuming API credits',async({page})=>{
+            test.setTimeout(120000);
+            await page.route('**/api/products/suggestions?*',r=>r.fulfill({json:[]}));
+            await page.route('**/api/trending*',r=>r.fulfill({json:[]}));
+            await page.route('**/api/analyze-product',r=>r.fulfill({json:{offers:[]}}));
+            await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
+            const search=page.getByRole('combobox',{name:'Search products'});
+            await expect(search).toBeVisible({timeout:30000});
+            await search.fill('asdfxyz');
+            await page.getByRole('button',{name:'Compare Prices'}).click();
+            await expect(page.getByText('No products found. Check your spelling or try another product.',{exact:true})).toBeVisible({timeout:30000});
+          });
           EOF
           printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: "only-on-failure", trace: "retain-on-failure" } };' > playwright.config.js
           npx playwright test
