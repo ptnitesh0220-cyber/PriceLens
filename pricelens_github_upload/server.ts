@@ -247,6 +247,26 @@ function galaxyIdentity(v:string) {
   const m=normalizeMatch(v).match(/\b(?:galaxy\s*)?([sazmfg])\s*(\d{1,2})(?:\s*(ultra|plus|fe|edge|lite))?\b/);
   return m?m[1]+m[2]+(m[3]||""):null;
 }
+// Accept explicit storage evidence from structured product attributes, never from the search query.
+function storageEvidence(item:any): number[] {
+  const values:string[]=[String(item?.title||"")];
+  for(const key of ["storage","storage_capacity","internal_storage","capacity"]){
+    if(typeof item?.[key]==="string")values.push(item[key]);
+  }
+  for(const field of [item?.specifications,item?.attributes]){
+    if(!field||typeof field!=="object")continue;
+    if(Array.isArray(field)){
+      for(const entry of field){
+        if(entry&&/^(?:internal )?storage(?: capacity)?$|^rom$/i.test(String(entry.name||entry.label||entry.key||"").trim()))values.push(String(entry.value||""));
+      }
+    }else{
+      for(const [key,value] of Object.entries(field)){
+        if(/^(?:internal )?storage(?: capacity)?$|^rom$/i.test(key.replace(/_/g," ").trim())&&typeof value==="string")values.push(value);
+      }
+    }
+  }
+  return [...new Set(values.flatMap(v=>Array.from(v.normalize("NFKC").matchAll(/\b(\d+)\s*(gb|tb)\b/gi),m=>Number(m[1])*(m[2].toLowerCase()==="tb"?1024:1))))];
+}
 function matchingOffer(query:string,item:any):boolean {
   const title=String(item?.title||"");
   const q=normalizeMatch(query),t=normalizeMatch(title);
@@ -268,7 +288,8 @@ function matchingOffer(query:string,item:any):boolean {
   const ip=iphoneIdentity(query);
   if(ip&&!requestedAccessory){
     const it=iphoneIdentity(title);
-    if(!it||it.model!==ip.model||(ip.storage!==null&&it.storage!==ip.storage)||Number(item.extracted_price)<5000)return false;
+    if(!it||it.model!==ip.model||Number(item.extracted_price)<5000)return false;
+    if(ip.storage!==null){const capacities=storageEvidence(item);if(capacities.length!==1||capacities[0]!==ip.storage)return false;}
   }
   if(/\b(samsung|galaxy)\b/.test(q)&&!requestedAccessory){
     const g=galaxyIdentity(q);
@@ -281,6 +302,8 @@ function matchingOffer(query:string,item:any):boolean {
   const words=new Set(t.split(" "));
   for(const token of tokens){
     if(words.has(token))continue;
+    if(ip&&!requestedAccessory&&token==="apple")continue; // iPhone already establishes the brand.
+    if(ip&&!requestedAccessory&&ip.storage!==null&&/^\d+(gb|tb)$/.test(token)&&storageEvidence(item).length===1&&storageEvidence(item)[0]===ip.storage)continue;
     if(/\d/.test(token)&&token.length>=3&&compact.includes(token)&&! /^\d+$/.test(token))continue;
     if(token.length>3&&words.has(token.endsWith("s")?token.slice(0,-1):token+"s"))continue;
     return false;
@@ -362,7 +385,7 @@ async function requestLiveOffers(productName:string) {
   try {
     const response=await fetch("https://google.serper.dev/shopping",{
       method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},
-      body:JSON.stringify({q:productName,gl:"in",hl:"en"}),signal:AbortSignal.timeout(15000)
+      body:JSON.stringify({q:productName.replace(/(\d+)\s*(GB|TB)\b/gi,"$1 $2"),gl:"in",hl:"en"}),signal:AbortSignal.timeout(15000)
     });
     if(!response.ok){console.warn("Serper shopping status:",response.status);return null;}
     const json=await response.json();
@@ -386,7 +409,7 @@ async function requestSerpOffers(productName: string) {
   try {
     const url = new URL(process.env.SERPAPI_BASE_URL || "https://serpapi.com/search.json");
     url.searchParams.set("engine", "google_shopping");
-    url.searchParams.set("q", productName);
+    url.searchParams.set("q", productName.replace(/(\d+)\s*(GB|TB)\b/gi,"$1 $2"));
     url.searchParams.set("gl", "in");
     url.searchParams.set("hl", "en");
     url.searchParams.set("google_domain", "google.co.in");
