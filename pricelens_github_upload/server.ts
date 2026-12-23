@@ -8,6 +8,8 @@ import { dbManager, UserRecord, WishlistRecord, SearchHistoryRecord, PriceAlertR
 dotenv.config();
 
 const app = express();
+// Set only when the deployment has a known trusted reverse proxy hop count.
+if (/^[1-3]$/.test(process.env.TRUST_PROXY_HOPS || "")) app.set("trust proxy", Number(process.env.TRUST_PROXY_HOPS));
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(express.json({ limit: "25mb" }));
@@ -204,7 +206,7 @@ function generateRealisticOffers(productName: string, category: string) {
   return {
     offers,
     priceRange: { min, max, avg },
-    totalSavings: Math.max(0, highestOriginal - min),
+    totalSavings: Math.max(0, max - min),
   };
 }
 
@@ -251,6 +253,15 @@ function matchingOffer(query:string,item:any):boolean {
   if(!q||!t)return false;
   const accessory=/\b(case|cover|protector|skin|bumper|tempered glass|charger|cable|replacement|dummy|housing|screen guard|back glass|lens guard|sticker|wrap|display assembly|spare parts|adapter|remote control|mount|stand|strap|pouch|sleeve|ear pads|ear tips)\b/;
   const requestedAccessory=accessory.test(q);
+  const jewelry=/\b(earrings?|jhumkas?|necklaces?|rings?|bracelets?|pendants?|bangles?|chains?)\b/;
+  if(jewelry.test(q)&&/\bgold\b/.test(q)){
+    const imitation=/\b(plated|gold tone|gold toned|gold colour|gold color|imitation|artificial|gold filled|vermeil|fashion jewellery)\b/;
+    if(imitation.test(t)!==imitation.test(q))return false;
+    const purity=(v:string)=>v.match(/\b(9|10|14|18|22|24)\s*(?:k|kt|karat|carat)\b/)?.[1] || v.match(/\b(375|417|585|750|916|999)\b/)?.[1];
+    const p=purity(q), actual=purity(t);
+    const equivalent:Record<string,string>={"375":"9","417":"10","585":"14","750":"18","916":"22","999":"24"};
+    if(p&&(!actual||(equivalent[p]||p)!==(equivalent[actual]||actual)))return false;
+  }
   if(!requestedAccessory&&(accessory.test(t)||/\bcompatible with\b/.test(t)))return false;
   const used=/\b(refurbished|renewed|pre owned|preowned|used|second hand|open box|unboxed|reconditioned|fair grade)\b/;
   if(used.test(t+" "+normalizeMatch(String(item.condition||"")))!==used.test(q))return false;
@@ -290,7 +301,8 @@ function mapShoppingResults(results: any[]) {
   for (const item of results || []) {
     const price = Number(item?.extracted_price);
     const link = item?.product_link || item?.link;
-    if (!price || price <= 0 || !link) continue;
+    if (!Number.isFinite(price) || price <= 0 || typeof link !== "string") continue;
+    try { if(new URL(link).protocol !== "https:") continue; } catch { continue; }
     const store = cleanStoreName(item.source);
     const prev = cheapestPerStore.get(store);
     if (!prev || price < prev.price) {
@@ -324,7 +336,7 @@ function mapShoppingResults(results: any[]) {
   return {
     offers,
     priceRange: { min, max, avg },
-    totalSavings: Math.max(0, highestOriginal - min),
+    totalSavings: Math.max(0, max - min),
     imageUri: offers.find((o) => o.imageUrl)?.imageUrl || null,
   };
 }
@@ -410,7 +422,7 @@ async function analyzeProduct(image?: string, query?: string, userCategory?: str
           keyFeatures: catalogMatch.keyFeatures,
           offers: sortedOffers,
           priceRange: { min, max, avg },
-          totalSavings: Math.max(0, highestOriginal - min),
+          totalSavings: Math.max(0, max - min),
           timestamp: new Date().toISOString(),
         };
       }
