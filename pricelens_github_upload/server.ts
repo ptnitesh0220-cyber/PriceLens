@@ -346,6 +346,41 @@ function shoppingLink(item:any):string|undefined {
   }
   return googleFallback;
 }
+function isGoogleShoppingLink(link:string|undefined):boolean {
+  if(!link)return false;
+  try{return /(^|\.)google\.(?:com|co\.in|co\.uk|[a-z]{2})$/i.test(new URL(link).hostname);}catch{return false;}
+}
+async function enrichMerchantLinks(items:any[],query:string,key:string){
+  // Resolve only the cheapest three distinct stores to bound extra API usage.
+  const seen=new Set<string>();
+  const candidates=items.slice().sort((a,b)=>Number(a.extracted_price)-Number(b.extracted_price)).filter(item=>{
+    const store=cleanStoreName(item.source);
+    if(seen.has(store))return false;
+    seen.add(store);
+    return isGoogleShoppingLink(shoppingLink(item))&&typeof item.immersive_product_page_token==="string";
+  }).slice(0,3);
+  await Promise.all(candidates.map(async item=>{
+    try{
+      const url=new URL("https://serpapi.com/search.json");
+      url.searchParams.set("engine","google_immersive_product");
+      url.searchParams.set("page_token",item.immersive_product_page_token);
+      url.searchParams.set("api_key",key.trim());
+      const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
+      if(response.status===429){serpCooldownUntil=Date.now()+30*60*1000;return;}
+      if(!response.ok)return;
+      const data=await response.json();
+      const stores=Array.isArray(data.product_results?.stores)?data.product_results.stores:[];
+      const match=stores.find((store:any)=>{
+        const link=shoppingLink(store);
+        return cleanStoreName(store.name).toLowerCase()===cleanStoreName(item.source).toLowerCase() &&
+          Number(store.extracted_price)===Number(item.extracted_price) &&
+          typeof store.title==="string" && matchingOffer(query,{...store,source:store.name}) &&
+          Boolean(link)&&!isGoogleShoppingLink(link);
+      });
+      if(match)item.product_link=shoppingLink(match);
+    }catch{/* Keep the original shopping link when resolution fails. */}
+  }));
+}
 function mapShoppingResults(results: any[]) {
   const cheapestPerStore = new Map<string, any>();
   for (const item of results || []) {
@@ -464,6 +499,7 @@ async function requestSerpOffers(productName: string) {
     const json: any = await resp.json();
     const results = Array.isArray(json.shopping_results) ? json.shopping_results : [];
     const filtered = results.filter((item:any)=>matchingOffer(productName,item));
+    await enrichMerchantLinks(filtered,productName,key);
     console.info("Shopping match counts",{provider:"SerpAPI",received:results.length,matched:filtered.length});
     const mapped = mapShoppingResults(filtered);
     if (mapped) Object.assign(mapped,{imageCandidates:filtered.filter((item:any)=>usableProductImage(item.thumbnail)&&typeof item.title==="string").slice(0,40).map((item:any)=>({title:item.title,image:item.thumbnail}))});
