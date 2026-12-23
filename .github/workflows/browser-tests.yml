@@ -1,6 +1,11 @@
 name: PriceLens browser tests
 on:
   workflow_dispatch:
+    inputs:
+      live_search:
+        description: Run one live shopping search (uses API credits)
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -62,10 +67,40 @@ jobs:
             await page.getByRole('button',{name:'Compare Prices'}).click({timeout:10000});
             await expect(page.getByText('No products found. Check your spelling or try another product.',{exact:true})).toBeVisible({timeout:30000});
           });
+          test('Live water bottle search and store links',async({page})=>{
+            test.skip(process.env.RUN_LIVE_SEARCH!=='true','Manual live test only to conserve API credits');
+            test.setTimeout(120000);
+            await page.route('**/api/products/suggestions?*',r=>r.fulfill({json:[]}));
+            await page.route('**/api/trending*',r=>r.fulfill({json:[]}));
+            await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
+            const login=page.locator('.pl-auth-dialog');
+            await expect(login).toBeVisible({timeout:30000});
+            await login.locator('button').first().click();
+            await expect(login).toBeHidden();
+            await page.getByRole('combobox',{name:'Search products'}).fill('water bottle');
+            const pending=page.waitForResponse(r=>r.url().includes('/api/analyze-product')&&r.request().method()==='POST',{timeout:60000});
+            await page.getByRole('button',{name:'Compare Prices'}).click({timeout:10000});
+            const response=await pending;
+            expect(response.ok()).toBeTruthy();
+            const data=await response.json();
+            expect(data.offers.length).toBeGreaterThan(0);
+            for(const offer of data.offers){
+              expect(offer.price).toBeGreaterThan(0);
+              expect(offer.platform).toBeTruthy();
+              expect(new URL(offer.productUrl).protocol).toBe('https:');
+            }
+            expect(data.priceRange.min).toBe(Math.min(...data.offers.map(o=>o.price)));
+            const links=page.locator('a.pl-offer-store');
+            await expect(links.first()).toBeVisible({timeout:30000});
+            for(const href of await links.evaluateAll(nodes=>nodes.map(n=>n.href))){
+              expect(data.offers.some(o=>new URL(o.productUrl).href===href)).toBeTruthy();
+            }
+          });
           EOF
           printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: "only-on-failure", trace: "retain-on-failure" } };' > playwright.config.js
           npx playwright test
         env:
+          RUN_LIVE_SEARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.live_search }}
           CI: 'true'
           PLAYWRIGHT_HTML_OPEN: never
       - uses: actions/upload-artifact@v4
