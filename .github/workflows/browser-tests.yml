@@ -1,0 +1,61 @@
+name: PriceLens browser tests
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'pricelens_github_upload/**'
+      - '.github/workflows/browser-tests.yml'
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install browser test runner
+        run: |
+          mkdir -p browser-check
+          cd browser-check
+          npm init -y
+          npm install --save-exact @playwright/test@1.56.1
+          npx playwright install --with-deps chromium
+      - name: Create smoke tests
+        run: |
+          cd browser-check
+          cat > smoke.spec.js <<'EOF'
+          const {test,expect}=require('@playwright/test');
+          const url='https://pricelens-h53a.onrender.com/';
+          for(const viewport of [{width:1440,height:900},{width:390,height:844}]){
+            test('Dashboard and local autocomplete '+viewport.width,async({page})=>{
+              test.setTimeout(120000);
+              await page.setViewportSize(viewport);
+              // Avoid consuming paid search credits during smoke tests.
+              await page.route('**/api/products/suggestions?*',r=>r.fulfill({json:[]}));
+              await page.route('**/api/trending*',r=>r.fulfill({json:[]}));
+              const response=await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
+              expect(response.status()).toBeLessThan(400);
+              const search=page.getByRole('textbox',{name:'Search products'});
+              await expect(search).toBeVisible({timeout:30000});
+              await search.fill('Gold Earrings');
+              await expect(page.getByRole('listbox',{name:'Product suggestions'})).toBeVisible();
+              expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2)).toBeTruthy();
+            });
+          }
+          EOF
+          npx playwright test --reporter=html --screenshot=only-on-failure --trace=retain-on-failure
+        env:
+          CI: 'true'
+          PLAYWRIGHT_HTML_OPEN: never
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: browser-test-report
+          path: |
+            browser-check/playwright-report/
+            browser-check/test-results/
+          retention-days: 7
