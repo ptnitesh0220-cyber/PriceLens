@@ -351,14 +351,14 @@ function isGoogleShoppingLink(link:string|undefined):boolean {
   try{return /(^|\.)google\.(?:com|co\.in|co\.uk|[a-z]{2})$/i.test(new URL(link).hostname);}catch{return false;}
 }
 async function enrichMerchantLinks(items:any[],query:string,key:string){
-  // Resolve only the cheapest three distinct stores to bound extra API usage.
+  // Resolve up to ten displayed stores; each lookup may consume an API credit.
   const seen=new Set<string>();
   const candidates=items.slice().sort((a,b)=>Number(a.extracted_price)-Number(b.extracted_price)).filter(item=>{
     const store=cleanStoreName(item.source);
     if(seen.has(store))return false;
     seen.add(store);
     return isGoogleShoppingLink(shoppingLink(item))&&typeof item.immersive_product_page_token==="string";
-  }).slice(0,3);
+  }).slice(0,10);
   await Promise.all(candidates.map(async item=>{
     try{
       const url=new URL("https://serpapi.com/search.json");
