@@ -154,6 +154,54 @@ jobs:
             await page.reload({waitUntil:'domcontentloaded'});
             await expect(login).toBeVisible({timeout:30000});
           });
+          test('Wishlist and price alerts sync between independent sessions',async({browser})=>{
+            test.skip(process.env.RUN_ACCOUNT_TEST!=='true','Manual account test only');
+            test.setTimeout(180000);
+            const title='PriceLens QA Bottle '+Date.now();
+            const offer={id:title,platform:'Test Store',platformLogo:'',title,price:500,originalPrice:600,discountPct:17,rating:4,reviewCount:10,deliveryInfo:'Test',productUrl:'https://example.com/'+encodeURIComponent(title),isBestPrice:true,stockStatus:'In Stock'};
+            const result={queryId:title,detectedProductName:title,detectedBrand:'QA',category:'Home',confidenceScore:100,imageUri:null,keyFeatures:[],offers:[offer],priceRange:{min:500,max:500,avg:500},totalSavings:100,timestamp:new Date().toISOString()};
+            const contexts=[];
+            async function session(){
+              const ctx=await browser.newContext({viewport:{width:1440,height:900}});
+              contexts.push(ctx);
+              const p=await ctx.newPage();
+              await p.route('**/api/products/suggestions?*',r=>r.fulfill({json:[]}));
+              await p.route('**/api/trending*',r=>r.fulfill({json:[]}));
+              await p.route('**/api/product-thumbnail*',r=>r.fulfill({json:{}}));
+              await p.route('**/api/analyze-product',r=>r.fulfill({json:result}));
+              await p.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
+              const login=p.locator('.pl-auth-dialog');
+              await expect(login).toBeVisible({timeout:30000});
+              await login.locator('input[type=email]').fill(process.env.TEST_EMAIL);
+              await login.locator('input[type=password]').fill(process.env.TEST_PASSWORD);
+              await login.getByRole('button',{name:'Sign In to Dashboard'}).click();
+              await expect(login).toBeHidden({timeout:30000});
+              return p;
+            }
+            const nav=(p,name)=>p.locator('aside.pricelens-sidebar').getByRole('button',{name:new RegExp('^'+name)});
+            const wish=p=>p.locator('.pl-wishlist-card').filter({has:p.getByText(title,{exact:true})});
+            const alert=p=>p.locator('div.group').filter({has:p.getByRole('heading',{name:title,exact:true})}).filter({has:p.locator('.pl-alert-prices')});
+            try{
+              const a=await session(), b=await session();
+              await a.getByRole('combobox',{name:'Search products'}).fill('water bottle');
+              await a.getByRole('button',{name:'Compare Prices'}).click();
+              await a.getByTitle('Save to Wishlist',{exact:true}).click({timeout:30000});
+              await a.getByTitle('Set Price Alert',{exact:true}).click();
+              await expect(alert(a)).toBeVisible({timeout:30000});
+              await nav(b,'Wishlist').click();
+              await expect(wish(b)).toBeVisible({timeout:30000});
+              await nav(b,'Price Alerts').click();
+              await expect(alert(b)).toBeVisible({timeout:30000});
+              await alert(b).locator('.pl-alert-prices button').click();
+              await expect(alert(a)).toHaveCount(0,{timeout:30000});
+              await nav(b,'Wishlist').click();
+              await wish(b).getByRole('button',{name:'Remove item from wishlist'}).click();
+              await nav(a,'Wishlist').click();
+              await expect(wish(a)).toHaveCount(0,{timeout:30000});
+            }finally{
+              for(const ctx of contexts)await ctx.close();
+            }
+          });
           EOF
           printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "only-on-failure", trace: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "retain-on-failure" } };' > playwright.config.js
           npx playwright test
