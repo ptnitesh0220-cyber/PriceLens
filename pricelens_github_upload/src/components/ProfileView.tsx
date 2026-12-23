@@ -5,6 +5,7 @@ import {
   IndianRupee, Layers, Settings, ShoppingCart, Store,
 } from "lucide-react";
 import { UserProfile, SearchHistoryItem } from "../types";
+import { STORE_OPTIONS } from "../lib/stores";
 
 const defaultUserAvatar = new URL("../assets/images/user_profile_avatar_1784733370687.jpg", import.meta.url).href;
 
@@ -19,8 +20,6 @@ interface ProfileViewProps {
 }
 
 type ModalName = "personal" | "notifications" | "privacy" | "currency" | "platforms" | null;
-
-const STORE_OPTIONS = ["Amazon", "Flipkart", "Myntra", "Ajio", "Croma", "Tata CLIQ"];
 
 export const ProfileView: React.FC<ProfileViewProps> = ({
   user,

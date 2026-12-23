@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import { getStoreName, isStoreLink, isOfficialBrandStore } from "./src/lib/stores";
 import { productImageScore, usableProductImage, compactProductModelQuery } from "./src/lib/productImages";
 import { dbManager, UserRecord, WishlistRecord, SearchHistoryRecord, PriceAlertRecord } from "./src/lib/db";
 
@@ -220,16 +221,8 @@ const LIVE_CACHE_MS = 10 * 60 * 1000;
 const LIVE_CACHE_LIMIT = 200;
 const liveInFlight = new Map<string, Promise<any>>();
 
-function cleanStoreName(source: string): string {
-  const s = (source || "Online Store").replace(/\.(in|com|co\.in)$/i, "").trim();
-  if (/^amazon/i.test(s)) return "Amazon";
-  if (/^flipkart/i.test(s)) return "Flipkart";
-  if (/^myntra/i.test(s)) return "Myntra";
-  if (/^ajio/i.test(s)) return "Ajio";
-  if (/^croma/i.test(s)) return "Croma";
-  if (/^tata\s?cliq/i.test(s)) return "Tata CLIQ";
-  if (/^meesho/i.test(s)) return "Meesho";
-  return s || "Online Store";
+function cleanStoreName(source: unknown): string {
+  return getStoreName(source) || "";
 }
 
 // Filter before selecting the cheapest listing per retailer.
@@ -350,15 +343,22 @@ function isGoogleShoppingLink(link:string|undefined):boolean {
   if(!link)return false;
   try{return /(^|\.)google\.(?:com|co\.in|co\.uk|[a-z]{2})$/i.test(new URL(link).hostname);}catch{return false;}
 }
+// Only process listings attributed to an allowed retailer. Google shopping links
+// can be enriched to a direct retailer URL before the final check.
+function allowedShoppingItem(item:any):boolean {
+  const store=cleanStoreName(item?.source);
+  const link=shoppingLink(item);
+  return !!store && (isStoreLink(store,link) || isGoogleShoppingLink(link));
+}
 async function enrichMerchantLinks(items:any[],query:string,key:string){
-  // Resolve up to ten displayed stores; each lookup may consume an API credit.
+  // Resolve up to twelve displayed stores; each lookup may consume an API credit.
   const seen=new Set<string>();
   const candidates=items.slice().sort((a,b)=>Number(a.extracted_price)-Number(b.extracted_price)).filter(item=>{
     const store=cleanStoreName(item.source);
-    if(seen.has(store))return false;
+    if(!store || seen.has(store))return false;
     seen.add(store);
     return isGoogleShoppingLink(shoppingLink(item))&&typeof item.immersive_product_page_token==="string";
-  }).slice(0,10);
+  }).slice(0,12);
   await Promise.all(candidates.map(async item=>{
     try{
       const url=new URL("https://serpapi.com/search.json");
@@ -375,7 +375,7 @@ async function enrichMerchantLinks(items:any[],query:string,key:string){
         return cleanStoreName(store.name).toLowerCase()===cleanStoreName(item.source).toLowerCase() &&
           Number(store.extracted_price)===Number(item.extracted_price) &&
           typeof store.title==="string" && matchingOffer(query,{...store,source:store.name}) &&
-          Boolean(link)&&!isGoogleShoppingLink(link);
+          isStoreLink(cleanStoreName(item.source),link);
       });
       if(match)item.product_link=shoppingLink(match);
     }catch{/* Keep the original shopping link when resolution fails. */}
@@ -389,6 +389,8 @@ function mapShoppingResults(results: any[]) {
     if (!Number.isFinite(price) || price <= 0 || typeof link !== "string") continue;
     try { if(new URL(link).protocol !== "https:") continue; } catch { continue; }
     const store = cleanStoreName(item.source);
+    if (!store || (!isStoreLink(store,link) &&
+      (isOfficialBrandStore(store) || !isGoogleShoppingLink(link)))) continue;
     const prev = cheapestPerStore.get(store);
     if (!prev || price < prev.price) {
       const oldPrice = Number(item.extracted_old_price) || 0;
@@ -411,7 +413,7 @@ function mapShoppingResults(results: any[]) {
       });
     }
   }
-  const offers = Array.from(cheapestPerStore.values()).sort((a, b) => a.price - b.price).slice(0, 10);
+  const offers = Array.from(cheapestPerStore.values()).sort((a, b) => a.price - b.price).slice(0, 12);
   if (offers.length === 0) return null;
   offers[0].isBestPrice = true;
   const min = offers[0].price;
@@ -464,7 +466,7 @@ async function requestSerperOffers(productName:string, alternate=false) {
     if(!response.ok){console.warn("Serper shopping status:",response.status);if(response.status===429)serperCooldownUntil=Date.now()+60000;throw new Error("Shopping provider unavailable");}
     const json=await response.json();
     const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number((x.price.match(/\d[\d,]*(?:\.\d+)?/)?.[0]||"").replace(/,/g,"")),thumbnail:x.imageUrl,product_link:shoppingLink(x),reviews:x.ratingCount}));
-    const filtered=results.filter((x:any)=>matchingOffer(productName,x));
+    const filtered=results.filter((x:any)=>matchingOffer(productName,x)&&allowedShoppingItem(x));
     const mapped=mapShoppingResults(filtered);
     console.info('Shopping match counts', {provider:'Serper',query:productName.slice(0,120),alternate,received:json.shopping?.length||0,priced:results.length,matched:filtered.length,offers:mapped?.offers.length||0,matchedTitles:filtered.slice(0,5).map((x:any)=>String(x.title||'').slice(0,160)),validLinks:filtered.filter((x:any)=>Boolean(shoppingLink(x))).length,linkDiagnostics:JSON.stringify(filtered.slice(0,2).map((x:any)=>({fields:Object.keys(x),linkTypes:Object.fromEntries(Object.entries(x).filter(([k])=>/link|url|id/i.test(k)).map(([k,v])=>[k,typeof v==='string'?v.startsWith('http')?'http-url':v.startsWith('/')?'relative':'other-string':typeof v]))})))});
     if(!mapped&&!alternate&&iphoneIdentity(productName)?.storage!=null)return requestSerperOffers(productName,true);
@@ -498,7 +500,7 @@ async function requestSerpOffers(productName: string) {
     }
     const json: any = await resp.json();
     const results = Array.isArray(json.shopping_results) ? json.shopping_results : [];
-    const filtered = results.filter((item:any)=>matchingOffer(productName,item));
+    const filtered = results.filter((item:any)=>matchingOffer(productName,item)&&allowedShoppingItem(item));
     await enrichMerchantLinks(filtered,productName,key);
     console.info("Shopping match counts",{provider:"SerpAPI",received:results.length,matched:filtered.length});
     const mapped = mapShoppingResults(filtered);
