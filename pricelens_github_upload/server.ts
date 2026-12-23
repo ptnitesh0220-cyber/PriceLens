@@ -283,8 +283,12 @@ function matchingOffer(query:string,item:any):boolean {
     if(p&&(!actual||(equivalent[p]||p)!==(equivalent[actual]||actual)))return false;
   }
   if(!requestedAccessory&&(accessory.test(t)||/\bcompatible with\b/.test(t)))return false;
-  const used=/\b(refurbished|renewed|pre owned|preowned|used|second hand|open box|unboxed|reconditioned|fair grade)\b/;
-  if(used.test(t+" "+normalizeMatch(String(item.condition||"")))!==used.test(q))return false;
+  const used=/\b(refurbished|renewed|pre owned|preowned|used|second hand|open box|unboxed|reconditioned|fair grade|certified pre owned)\b/;
+  const evidence=normalizeMatch([title,item.condition,item.product_condition,item.productCondition,item.second_hand?"used":"",item.is_refurbished?"refurbished":"",item.snippet,item.description,item.source,...(Array.isArray(item.extensions)?item.extensions:[]),...(Array.isArray(item.badges)?item.badges:[])].map(v=>typeof v==="object"?JSON.stringify(v):String(v||"")).join(" "));
+  if(used.test(evidence)!==used.test(q))return false;
+  if(!used.test(q)&&/\b(circle hq)\b/.test(normalizeMatch(String(item.source||"")))&&!/\b(brand new|factory sealed)\b/.test(evidence))return false;
+  const carrier=/\b(verizon|t mobile|at t|sprint|cricket wireless|carrier locked|sim locked|network locked)\b/;
+  if(/\b(iphone|galaxy|pixel|phone|smartphone)\b/.test(q)&&!requestedAccessory&&carrier.test(evidence)&&!carrier.test(q))return false;
   const ip=iphoneIdentity(query);
   if(ip&&!requestedAccessory){
     const it=iphoneIdentity(title);
@@ -321,6 +325,7 @@ function matchingOffer(query:string,item:any):boolean {
 
 // Normalize provider links without inventing a merchant destination.
 function shoppingLink(item:any):string|undefined {
+  let googleFallback:string|undefined;
   for(const raw of [item.product_link,item.link,item.productLink,item.url,item.productUrl,item.product_url]){
     if(typeof raw!=="string"||!raw.trim())continue;
     let value=raw.trim().replace(/&amp;/g,"&");
@@ -331,9 +336,15 @@ function shoppingLink(item:any):string|undefined {
       const u=new URL(value);
       if(!["http:","https:"].includes(u.protocol)||u.username||u.password)continue;
       if(u.protocol==="http:")u.protocol="https:";
+      if(/(^|\.)google\.(?:com|co\.in|co\.uk|[a-z]{2})$/i.test(u.hostname)){
+        const target=u.searchParams.get("url")||u.searchParams.get("adurl")||(u.pathname==="/url"?u.searchParams.get("q"):null);
+        if(target){try{const dest=new URL(target);if(dest.protocol==="https:"&&!dest.username&&!dest.password&&!/(^|\.)google\./i.test(dest.hostname))return dest.href;}catch{}}
+        googleFallback ||= u.href;continue;
+      }
       return u.href;
     }catch{}
   }
+  return googleFallback;
 }
 function mapShoppingResults(results: any[]) {
   const cheapestPerStore = new Map<string, any>();
