@@ -1,10 +1,11 @@
 import React, { useState, useEffect, useRef, useMemo } from "react";
 import {
-  ArrowLeft, Sparkles, RefreshCw,
+  ArrowLeft, ArrowRight, Sparkles, RefreshCw,
   CheckCircle2, SlidersHorizontal, TrendingDown,
   Search, Zap, Camera, Upload, X
 } from "lucide-react";
-import { AnalysisResult, ProductOffer, WishlistItem } from "../types";
+import { AnalysisResult, ProductOffer, SearchHistoryItem, WishlistItem } from "../types";
+import { apiUrl } from "../lib/api-url";
 import { ProductCard } from "./ProductCard";
 import { ScanningAnimation } from "./ScanningAnimation";
 
@@ -17,6 +18,8 @@ interface ProductResultsViewProps {
   onAddToWishlist: (offer: ProductOffer) => void;
   onSetPriceAlert: (offer: ProductOffer) => void;
   wishlist: WishlistItem[];
+  searchHistory: SearchHistoryItem[];
+  suggestedProducts?: string[];
   sortBy: "cheapest" | "discount" | "rating";
   setSortBy: (sort: "cheapest" | "discount" | "rating") => void;
   platformFilter: string;
@@ -45,18 +48,88 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
     analysisResult?.detectedProductName || ""
   );
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const searchFormRef = useRef<HTMLFormElement | null>(null);
+  const suggestionTap = useRef<{ id: number; name: string; x: number; y: number } | null>(null);
+  const lastTouchSelection = useRef<{ name: string; at: number } | null>(null);
+  const [suggestionsOpen, setSuggestionsOpen] = useState(false);
+  const [hasEdited, setHasEdited] = useState(false);
+  const [activeSuggestion, setActiveSuggestion] = useState(-1);
+  const [remote, setRemote] = useState<{ term: string; values: string[] }>({ term: "", values: [] });
 
   useEffect(() => {
     if (analysisResult?.detectedProductName) {
       setSearchQuery(analysisResult.detectedProductName);
+      setHasEdited(false);
+      setSuggestionsOpen(false);
+      setActiveSuggestion(-1);
     }
   }, [analysisResult?.detectedProductName]);
 
+  // Keep the list mounted through mobile input blur; a real outside interaction
+  // dismisses it without swallowing the suggestion tap.
+  useEffect(() => {
+    if (!suggestionsOpen) return;
+    const closeOutside = (event: Event) => {
+      if (event.target instanceof Node &&
+          !(event.type === "focusin" && event.target === document.body) &&
+          !searchFormRef.current?.contains(event.target)) {
+        suggestionTap.current = null;
+        setSuggestionsOpen(false);
+        setActiveSuggestion(-1);
+      }
+    };
+    document.addEventListener("pointerdown", closeOutside, true);
+    document.addEventListener("focusin", closeOutside);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside, true);
+      document.removeEventListener("focusin", closeOutside);
+    };
+  }, [suggestionsOpen]);
+
+  const term = hasEdited ? searchQuery.trim().toLowerCase() : "";
+  useEffect(() => {
+    if (!suggestionsOpen || term.length < 3) return;
+    const controller = new AbortController();
+    const timer = window.setTimeout(async () => {
+      try {
+        const response = await fetch(apiUrl("/api/products/suggestions?q=" + encodeURIComponent(term)), { signal: controller.signal });
+        if (!response.ok) return;
+        const values = await response.json();
+        if (!controller.signal.aborted && Array.isArray(values)) {
+          setRemote({ term, values: values.filter((value: unknown): value is string => typeof value === "string") });
+        }
+      } catch { /* Local history remains available if suggestions are unavailable. */ }
+    }, 450);
+    return () => { window.clearTimeout(timer); controller.abort(); };
+  }, [suggestionsOpen, term]);
+
+  const recentNames = searchHistory.filter(item => item.resultData?.offers?.length > 0).map(item => item.productName);
+  const candidates = term ? [...recentNames, ...suggestedProducts] : (recentNames.length ? recentNames : suggestedProducts);
+  const local = candidates.filter(name => name && (!term || term.split(/\s+/).every(token =>
+    name.toLowerCase().split(/\s+/).some(word => word.startsWith(token))
+  )));
+  const seenNames = new Set<string>();
+  const suggestions = [...local, ...(term && remote.term === term ? remote.values : [])].filter(name => {
+    const key = name.toLowerCase().trim().replace(/[^a-z0-9]/g, "");
+    if (!key || seenNames.has(key)) return false;
+    seenNames.add(key);
+    return true;
+  }).slice(0, 7);
+  const showSuggestions = suggestionsOpen && suggestions.length > 0;
+
+  const chooseSuggestion = (name: string) => {
+    const query = name.trim();
+    if (!query) return;
+    setSuggestionsOpen(false);
+    setActiveSuggestion(-1);
+    setHasEdited(false);
+    setSearchQuery(query);
+    onSearch(query);
+  };
+
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (searchQuery.trim()) {
-      onSearch(searchQuery.trim());
-    }
+    chooseSuggestion(showSuggestions && activeSuggestion >= 0 ? suggestions[activeSuggestion] || searchQuery : searchQuery);
   };
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -119,7 +192,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
           </button>
 
           {/* Top Search Input Bar */}
-          <form onSubmit={handleSearchSubmit} className="flex-1 min-w-0 w-full relative flex items-center gap-2">
+          <form ref={searchFormRef} onSubmit={handleSearchSubmit} role="search" className="flex-1 min-w-0 w-full relative flex items-center gap-2">
             <div
               className={`relative flex-1 min-w-0 flex items-center rounded-full p-1.5 pl-4 transition-all focus-within:ring-2 focus-within:ring-purple-500/50 ${
                 isScanning ? "ring-1 ring-purple-500/60" : ""
@@ -132,9 +205,27 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
             >
               <Search className={`w-4.5 h-4.5 shrink-0 mr-2 ${isScanning ? "text-purple-300 animate-pulse" : "text-purple-400"}`} />
               <input
-                type="text"
+                type="search"
+                aria-label="Search another product"
+                role="combobox"
+                autoComplete="off"
+                enterKeyHint="search"
+                aria-autocomplete="list"
+                aria-expanded={showSuggestions}
+                aria-controls="pl-results-search-suggestions"
+                aria-activedescendant={showSuggestions && activeSuggestion >= 0 ? "pl-results-option-" + activeSuggestion : undefined}
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onFocus={() => setSuggestionsOpen(true)}
+                onChange={(e) => { setSearchQuery(e.target.value); setHasEdited(true); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
+                onKeyDown={(event) => {
+                  if (event.key === "Escape") { setSuggestionsOpen(false); setActiveSuggestion(-1); }
+                  if (event.key === "ArrowDown" && suggestions.length) {
+                    event.preventDefault(); setSuggestionsOpen(true); setActiveSuggestion(i => (i + 1) % suggestions.length);
+                  }
+                  if (event.key === "ArrowUp" && suggestions.length) {
+                    event.preventDefault(); setSuggestionsOpen(true); setActiveSuggestion(i => i <= 0 ? suggestions.length - 1 : i - 1);
+                  }
+                }
                 placeholder="Search another product to compare prices across stores..."
                 className="min-w-0 w-0 flex-1 bg-transparent text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"
               />
@@ -148,7 +239,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
               {searchQuery && !isScanning && (
                 <button
                   type="button"
-                  onClick={() => setSearchQuery("")}
+                  onClick={() => { setSearchQuery(""); setHasEdited(true); setSuggestionsOpen(true); setActiveSuggestion(-1); }}
                   className="p-1 rounded-full text-slate-500 hover:text-slate-300 mr-1"
                   title="Clear text"
                 >
@@ -167,6 +258,42 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
                 Compare
               </button>
             </div>
+            {showSuggestions && (
+              <div id="pl-results-search-suggestions" role="listbox" aria-label={!term && recentNames.length ? "Recent searches" : "Product suggestions"}
+                className="absolute inset-x-0 top-full z-50 mt-2 flex max-h-[50dvh] min-w-0 flex-col overflow-x-hidden overflow-y-auto rounded-2xl border border-violet-500/20 bg-[#151222] p-2 shadow-xl">
+                {!term && recentNames.length > 0 && (
+                  <div className="px-3 pb-1 pt-2 text-xs font-semibold text-slate-400" aria-hidden="true">Recent searches</div>
+                )}
+                {suggestions.map((name, i) => (
+                  <button type="button" tabIndex={-1} key={name} id={"pl-results-option-" + i} role="option" aria-selected={activeSuggestion === i}
+                    onPointerDown={event => {
+                      if (event.pointerType === "touch" || event.pointerType === "pen") {
+                        suggestionTap.current = { id: event.pointerId, name, x: event.clientX, y: event.clientY };
+                      }
+                    }}
+                    onPointerCancel={() => { suggestionTap.current = null; }}
+                    onPointerUp={event => {
+                      const tap = suggestionTap.current;
+                      suggestionTap.current = null;
+                      if (tap?.id === event.pointerId && tap.name === name &&
+                          Math.hypot(event.clientX - tap.x, event.clientY - tap.y) <= 10) {
+                        lastTouchSelection.current = { name, at: Date.now() };
+                        chooseSuggestion(name);
+                      }
+                    }}
+                    onClick={() => {
+                      const last = lastTouchSelection.current;
+                      if (last?.name === name && Date.now() - last.at < 750) return;
+                      chooseSuggestion(name);
+                    }}
+                    className={"flex w-full min-w-0 shrink-0 cursor-pointer touch-manipulation items-center gap-3 rounded-xl px-3 py-3 text-left text-sm text-white hover:bg-violet-500/10 " + (activeSuggestion === i ? "bg-violet-500/15" : "")}>
+                    <Search className="h-4 w-4 shrink-0 text-violet-400" />
+                    <span className="min-w-0 flex-1 break-words whitespace-normal sm:truncate">{name}</span>
+                    <ArrowRight className="h-4 w-4 shrink-0 text-violet-400" />
+                  </button>
+                ))}
+              </div>
+            )}
           </form>
 
           {/* Camera & Image Upload Buttons */}

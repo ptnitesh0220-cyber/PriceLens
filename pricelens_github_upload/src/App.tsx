@@ -437,6 +437,8 @@ const handleSetPriceAlert = (
                 onAddToWishlist={handleAddToWishlist}
                 onSetPriceAlert={handleSetPriceAlert}
                 wishlist={wishlist}
+                searchHistory={searchHistory}
+                suggestedProducts={trending.map(item => item.name)}
                 sortBy={sortBy}
                 setSortBy={setSortBy}
                 platformFilter={platformFilter}
