@@ -385,25 +385,27 @@ async function requestLiveOffers(productName:string) {
     [Boolean(process.env.SERPAPI_KEY?.trim()) && Date.now()>=serpCooldownUntil,requestSerpOffers]
   ] as const){
     if(!enabled)continue;
+    if(request===requestSerpOffers&&Date.now()<serpCooldownUntil)continue;
     try{const result=await request(productName);completed=true;if(result)return result;}catch{/* provider logged sanitized error */}
   }
   if(!completed)throw new Error("SHOPPING_UNAVAILABLE");
   return null;
 }
-async function requestSerperOffers(productName:string) {
+async function requestSerperOffers(productName:string, alternate=false) {
   const key=process.env.SERPER_API_KEY?.trim();
   if(!key)return null;
   try {
     const response=await fetch("https://google.serper.dev/shopping",{
       method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},
-      body:JSON.stringify({q:productName.replace(/(\d+)\s*(GB|TB)\b/gi,"$1 $2"),gl:"in",hl:"en"}),signal:AbortSignal.timeout(15000)
+      body:JSON.stringify({q:alternate?productName.replace(/\bapple\s+/i,"").replace(/(\d+)\s*(GB|TB)\b/gi,"$1$2"):productName.replace(/(\d+)\s*(GB|TB)\b/gi,"$1 $2"),gl:"in",hl:"en"}),signal:AbortSignal.timeout(15000)
     });
     if(!response.ok){console.warn("Serper shopping status:",response.status);if(response.status===429)serperCooldownUntil=Date.now()+60000;throw new Error("Shopping provider unavailable");}
     const json=await response.json();
-    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number(x.price.replace(/[^0-9.]/g,"")),thumbnail:x.imageUrl,product_link:x.link,reviews:x.ratingCount}));
+    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number((x.price.match(/\d[\d,]*(?:\.\d+)?/)?.[0]||"").replace(/,/g,"")),thumbnail:x.imageUrl,product_link:x.link||x.productLink||x.product_link,reviews:x.ratingCount}));
     const filtered=results.filter((x:any)=>matchingOffer(productName,x));
-    console.info('Shopping match counts', {provider:'Serper',received:json.shopping?.length||0,priced:results.length,matched:filtered.length});
     const mapped=mapShoppingResults(filtered);
+    console.info('Shopping match counts', {provider:'Serper',query:productName.slice(0,120),alternate,received:json.shopping?.length||0,priced:results.length,matched:filtered.length,offers:mapped?.offers.length||0,matchedTitles:filtered.slice(0,5).map((x:any)=>String(x.title||'').slice(0,160)),validLinks:filtered.filter((x:any)=>{try{return new URL(x.product_link).protocol==='https:'}catch{return false}}).length});
+    if(!mapped&&!alternate&&iphoneIdentity(productName)?.storage!=null)return requestSerperOffers(productName,true);
     if(mapped){
       Object.assign(mapped,{imageCandidates:filtered.filter((x:any)=>usableProductImage(x.thumbnail)).slice(0,40).map((x:any)=>({title:x.title,image:x.thumbnail}))});
       liveCache.set(productName.toLowerCase().trim(),{at:Date.now(),data:mapped});
@@ -660,6 +662,7 @@ app.post("/api/analyze-product", async (req,res) => {
         }
       }
     } else data = await analyzeProduct(image,query,category);
+    console.info("Analysis result",{mode:image?"image":"text",query:!image?String(query||"").slice(0,120):undefined,offers:data.offers.length});
     res.json({...data,queryId:data.queryId.startsWith("confirm-model-") ? data.queryId : `search-${Date.now()}-${Math.random().toString(36).slice(2,8)}`,timestamp:new Date().toISOString()});
   } catch(error) {
     console.error("Product analysis error:",error);
