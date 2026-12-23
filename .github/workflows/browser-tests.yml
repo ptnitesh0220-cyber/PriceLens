@@ -202,8 +202,38 @@ jobs:
               for(const ctx of contexts)await ctx.close();
             }
           });
+          for(const mode of ['upload','camera']){
+            test('Image input and empty recognition response: '+mode,async({page})=>{
+              test.setTimeout(120000);
+              await page.route('**/api/products/suggestions?*',r=>r.fulfill({json:[]}));
+              await page.route('**/api/trending*',r=>r.fulfill({json:[]}));
+              await page.route('**/api/analyze-product',r=>r.fulfill({json:{offers:[]}}));
+              await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
+              const login=page.locator('.pl-auth-dialog');
+              await expect(login).toBeVisible({timeout:30000});
+              await login.locator('button').first().click();
+              await expect(login).toBeHidden();
+              const request=page.waitForRequest(r=>r.url().includes('/api/analyze-product')&&r.method()==='POST',{timeout:60000});
+              if(mode==='upload'){
+                await page.locator('input[type=file]').setInputFiles({name:'test.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jRZkAAAAASUVORK5CYII=','base64')});
+              }else{
+                await page.getByRole('button',{name:'Scan product',exact:true}).click();
+                const snap=page.getByRole('button',{name:'Capture Snap'});
+                await expect(snap).toBeEnabled({timeout:30000});
+                await snap.click();
+                await expect(page.getByAltText('Captured product')).toBeVisible();
+                await page.getByRole('button',{name:'Retake Photo'}).click();
+                await expect(snap).toBeEnabled({timeout:30000});
+                await snap.click();
+                await expect(page.getByAltText('Captured product')).toBeVisible();
+                await page.getByRole('button',{name:'Analyze Product'}).click();
+              }
+              const req=await request;
+              expect(req.postDataJSON().image).toMatch(/^data:image\//);
+            });
+          }
           EOF
-          printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "only-on-failure", trace: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "retain-on-failure" } };' > playwright.config.js
+          printf '%s\n' 'module.exports = { reporter: "html", use: { launchOptions: { args: ["--use-fake-device-for-media-stream", "--use-fake-ui-for-media-stream"] }, screenshot: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "only-on-failure", trace: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "retain-on-failure" } };' > playwright.config.js
           npx playwright test
         env:
           RUN_LIVE_SEARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.live_search }}
