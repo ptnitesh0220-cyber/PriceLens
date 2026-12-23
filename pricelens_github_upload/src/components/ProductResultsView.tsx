@@ -225,7 +225,7 @@ export const ProductResultsView: React.FC<ProductResultsViewProps> = ({
                   if (event.key === "ArrowUp" && suggestions.length) {
                     event.preventDefault(); setSuggestionsOpen(true); setActiveSuggestion(i => i <= 0 ? suggestions.length - 1 : i - 1);
                   }
-                }
+                }}
                 placeholder="Search another product to compare prices across stores..."
                 className="min-w-0 w-0 flex-1 bg-transparent text-xs sm:text-sm text-white placeholder-slate-500 focus:outline-none"
               />
