@@ -319,11 +319,27 @@ function matchingOffer(query:string,item:any):boolean {
   return tokens.length>0;
 }
 
+// Normalize provider links without inventing a merchant destination.
+function shoppingLink(item:any):string|undefined {
+  for(const raw of [item.product_link,item.link,item.productLink,item.url,item.productUrl,item.product_url]){
+    if(typeof raw!=="string"||!raw.trim())continue;
+    let value=raw.trim().replace(/&amp;/g,"&");
+    if(value.startsWith("//"))value="https:"+value;
+    else if(/^\/(?:url|shopping|aclk)(?:[/?]|$)/.test(value))value="https://www.google.com"+value;
+    else if(/^[\w.-]+\.[a-z]{2,}(?:[/?]|$)/i.test(value))value="https://"+value;
+    try{
+      const u=new URL(value);
+      if(!["http:","https:"].includes(u.protocol)||u.username||u.password)continue;
+      if(u.protocol==="http:")u.protocol="https:";
+      return u.href;
+    }catch{}
+  }
+}
 function mapShoppingResults(results: any[]) {
   const cheapestPerStore = new Map<string, any>();
   for (const item of results || []) {
     const price = Number(item?.extracted_price);
-    const link = item?.product_link || item?.link;
+    const link = shoppingLink(item);
     if (!Number.isFinite(price) || price <= 0 || typeof link !== "string") continue;
     try { if(new URL(link).protocol !== "https:") continue; } catch { continue; }
     const store = cleanStoreName(item.source);
@@ -401,10 +417,10 @@ async function requestSerperOffers(productName:string, alternate=false) {
     });
     if(!response.ok){console.warn("Serper shopping status:",response.status);if(response.status===429)serperCooldownUntil=Date.now()+60000;throw new Error("Shopping provider unavailable");}
     const json=await response.json();
-    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number((x.price.match(/\d[\d,]*(?:\.\d+)?/)?.[0]||"").replace(/,/g,"")),thumbnail:x.imageUrl,product_link:x.link||x.productLink||x.product_link,reviews:x.ratingCount}));
+    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number((x.price.match(/\d[\d,]*(?:\.\d+)?/)?.[0]||"").replace(/,/g,"")),thumbnail:x.imageUrl,product_link:shoppingLink(x),reviews:x.ratingCount}));
     const filtered=results.filter((x:any)=>matchingOffer(productName,x));
     const mapped=mapShoppingResults(filtered);
-    console.info('Shopping match counts', {provider:'Serper',query:productName.slice(0,120),alternate,received:json.shopping?.length||0,priced:results.length,matched:filtered.length,offers:mapped?.offers.length||0,matchedTitles:filtered.slice(0,5).map((x:any)=>String(x.title||'').slice(0,160)),validLinks:filtered.filter((x:any)=>{try{return new URL(x.product_link).protocol==='https:'}catch{return false}}).length});
+    console.info('Shopping match counts', {provider:'Serper',query:productName.slice(0,120),alternate,received:json.shopping?.length||0,priced:results.length,matched:filtered.length,offers:mapped?.offers.length||0,matchedTitles:filtered.slice(0,5).map((x:any)=>String(x.title||'').slice(0,160)),validLinks:filtered.filter((x:any)=>Boolean(shoppingLink(x))).length,linkDiagnostics:filtered.slice(0,2).map((x:any)=>({fields:Object.keys(x),linkTypes:[x.link,x.productLink,x.product_link,x.url].map(v=>typeof v==='string'?v.startsWith('http')?'http-url':v.startsWith('/')?'relative':'other':typeof v)}))});
     if(!mapped&&!alternate&&iphoneIdentity(productName)?.storage!=null)return requestSerperOffers(productName,true);
     if(mapped){
       Object.assign(mapped,{imageCandidates:filtered.filter((x:any)=>usableProductImage(x.thumbnail)).slice(0,40).map((x:any)=>({title:x.title,image:x.thumbnail}))});
