@@ -1,5 +1,5 @@
 
-import React, { useRef, useState } from "react";
+import React, { useRef, useState, useEffect } from "react";
 import {
   ArrowRight,
   Bell,
@@ -21,6 +21,7 @@ import {
   Sparkles,
 } from "lucide-react";
 
+import { apiUrl } from "../lib/api-url";
 import {
   UserProfile,
   AnalysisResult,
@@ -96,13 +97,28 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const [activeSuggestion, setActiveSuggestion] = useState(-1);
   const popularQueries = ["Apple iPhone 16 128GB","Apple iPhone 15 128GB","Apple iPhone 17","Samsung Galaxy S24 Ultra","Samsung Galaxy S25","OnePlus 13","Redmi Note 14","Google Pixel 9","Apple MacBook Air M3","Apple MacBook Air M4","HP Pavilion laptop","Dell Inspiron laptop","Lenovo ThinkPad","ASUS Vivobook","Sony WH-1000XM5","Apple AirPods Pro","boAt headphones","JBL Bluetooth speaker","Canon EOS R50","Nikon Z30","DJI Osmo Pocket 3","Samsung Smart TV","LG washing machine","Nike sneakers","Adidas shoes","Apple Watch","Samsung Galaxy Watch","PlayStation 5","Keyboard","Mouse","Kingston SSD","Gold Earrings","22K Gold Earrings","18K Gold Earrings","Gold Stud Earrings","Gold Hoop Earrings","Gold Jhumka Earrings","Gold Necklace","Gold Ring","Gold Chain","Gold Bracelet","Silver Earrings","Diamond Earrings","Water Bottle","Steel Water Bottle","School Bag","Backpack","Sunglasses","Perfume","Face Wash","Lipstick","Mixer Grinder","Air Fryer","Refrigerator","Dining Table","Office Chair","Cricket Bat","Football","Yoga Mat","Running Shoes","Cotton Shirt","Jeans","Saree","Kurti","Baby Stroller","Toys","Books"];
   const term = searchQuery.trim().toLowerCase();
+  const [remote, setRemote] = useState<{term:string;values:string[]}>({term:"",values:[]});
+  useEffect(()=>{
+    if(term.length<3 || !suggestionsOpen) return;
+    const controller=new AbortController();
+    const timer=window.setTimeout(async()=>{
+      try {
+        const response=await fetch(apiUrl("/api/products/suggestions?q="+encodeURIComponent(term)),{signal:controller.signal});
+        if(!response.ok) return;
+        const values=await response.json();
+        if(!controller.signal.aborted && Array.isArray(values)) {setRemote({term,values:values.filter((v:unknown):v is string=>typeof v==="string")});setActiveSuggestion(-1);}
+      } catch {}
+    },450);
+    return ()=>{window.clearTimeout(timer);controller.abort();};
+  },[term,suggestionsOpen]);
   const candidates = [...searchHistory.filter(item => item.resultData?.offers?.length > 0).map(item => item.productName), ...trending.map(item => item.name), ...popularQueries];
   const seen = new Set<string>();
-  const suggestions = term ? candidates.filter(name => {
+  const localSuggestions = term ? candidates.filter(name => {
     if (!name || seen.has(name.toLowerCase().replace(/[^a-z0-9]/g, ""))) return false;
     seen.add(name.toLowerCase().replace(/[^a-z0-9]/g, ""));
     return term.split(/\s+/).every(token => name.toLowerCase().split(/\s+/).some(word => word.startsWith(token)));
   }).sort((a,b) => Number(b.toLowerCase().startsWith(term))-Number(a.toLowerCase().startsWith(term))).slice(0,7) : [];
+  const suggestions = [...new Map([...localSuggestions,...(remote.term===term ? remote.values : [])].map(name=>[name.toLowerCase().trim(),name])).values()].slice(0,7);
   const showSuggestions = suggestionsOpen && suggestions.length > 0;
   const chooseSuggestion = (name: string) => {
     setSuggestionsOpen(false);
