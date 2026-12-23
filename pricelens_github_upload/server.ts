@@ -353,7 +353,31 @@ async function fetchLiveOffers(productName: string) {
   finally { liveInFlight.delete(cacheKey); }
 }
 
-async function requestLiveOffers(productName: string) {
+let serpCooldownUntil=0;
+async function requestLiveOffers(productName:string) {
+  const primary=Date.now()<serpCooldownUntil ? null : await requestSerpOffers(productName);
+  if(primary)return primary;
+  const key=process.env.SERPER_API_KEY?.trim();
+  if(!key)return null;
+  try {
+    const response=await fetch("https://google.serper.dev/shopping",{
+      method:"POST",headers:{"X-API-KEY":key,"Content-Type":"application/json"},
+      body:JSON.stringify({q:productName,gl:"in",hl:"en"}),signal:AbortSignal.timeout(15000)
+    });
+    if(!response.ok){console.warn("Serper shopping status:",response.status);return null;}
+    const json=await response.json();
+    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number(x.price.replace(/[^0-9.]/g,"")),thumbnail:x.imageUrl,product_link:x.link,reviews:x.ratingCount}));
+    const filtered=results.filter((x:any)=>matchingOffer(productName,x));
+    const mapped=mapShoppingResults(filtered);
+    if(mapped){
+      Object.assign(mapped,{imageCandidates:filtered.filter((x:any)=>usableProductImage(x.thumbnail)).slice(0,40).map((x:any)=>({title:x.title,image:x.thumbnail}))});
+      liveCache.set(productName.toLowerCase().trim(),{at:Date.now(),data:mapped});
+      while(liveCache.size>LIVE_CACHE_LIMIT){const oldest=liveCache.keys().next().value;if(oldest===undefined)break;liveCache.delete(oldest);}
+    }
+    return mapped;
+  }catch{console.warn("Serper shopping request failed");return null;}
+}
+async function requestSerpOffers(productName: string) {
   const key = process.env.SERPAPI_KEY;
   if (!key || !key.trim()) return null;
   const cacheKey = productName.toLowerCase().trim();
@@ -370,6 +394,7 @@ async function requestLiveOffers(productName: string) {
     const resp = await fetch(url, { signal: AbortSignal.timeout(20000) });
     if (!resp.ok) {
       console.error("SerpApi error status:", resp.status);
+      if(resp.status===429)serpCooldownUntil=Date.now()+30*60*1000;
       return null;
     }
     const json: any = await resp.json();
@@ -401,7 +426,7 @@ async function requestLiveOffers(productName: string) {
 async function analyzeProduct(image?: string, query?: string, userCategory?: string) {
 
     // First check if query matches real online product database catalog
-    if (query && !process.env.SERPAPI_KEY) {
+    if (query && !process.env.SERPAPI_KEY && !process.env.SERPER_API_KEY) {
       const catalogMatch = dbManager.findCatalogProductByQuery(query);
       if (catalogMatch) {
         const sortedOffers = [...catalogMatch.offers].sort((a, b) => a.price - b.price);
