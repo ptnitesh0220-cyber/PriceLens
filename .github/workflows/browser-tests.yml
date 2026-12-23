@@ -47,7 +47,8 @@ jobs:
             });
           }
           EOF
-          npx playwright test --reporter=html --screenshot=only-on-failure --trace=retain-on-failure
+          printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: "only-on-failure", trace: "retain-on-failure" } };' > playwright.config.js
+          npx playwright test
         env:
           CI: 'true'
           PLAYWRIGHT_HTML_OPEN: never
