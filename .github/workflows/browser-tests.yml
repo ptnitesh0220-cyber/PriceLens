@@ -6,6 +6,10 @@ on:
         description: Run one live shopping search (uses API credits)
         type: boolean
         default: false
+      account_test:
+        description: Test dedicated account login and logout
+        type: boolean
+        default: false
   push:
     branches: [main]
     paths:
@@ -126,11 +130,38 @@ jobs:
             await page.emulateMedia({colorScheme:'dark'});
             await expect(root).toHaveAttribute('data-appearance','dark');
           });
+          test('Dedicated account login, session persistence and logout',async({page})=>{
+            test.skip(process.env.RUN_ACCOUNT_TEST!=='true','Manual account test only');
+            test.setTimeout(120000);
+            expect(Boolean(process.env.TEST_EMAIL && process.env.TEST_PASSWORD)).toBeTruthy();
+            await page.setViewportSize({width:1440,height:900});
+            await page.route('**/api/products/suggestions?*',r=>r.fulfill({json:[]}));
+            await page.route('**/api/trending*',r=>r.fulfill({json:[]}));
+            await page.goto(url,{timeout:90000,waitUntil:'domcontentloaded'});
+            const login=page.locator('.pl-auth-dialog');
+            await expect(login).toBeVisible({timeout:30000});
+            await login.locator('input[type=email]').fill(process.env.TEST_EMAIL);
+            await login.locator('input[type=password]').fill(process.env.TEST_PASSWORD);
+            await login.getByRole('button',{name:'Sign In to Dashboard'}).click();
+            await expect(login).toBeHidden({timeout:30000});
+            const logout=page.getByRole('button',{name:'Logout',exact:true});
+            await expect(logout).toBeVisible({timeout:30000});
+            await page.reload({waitUntil:'domcontentloaded'});
+            await expect(logout).toBeVisible({timeout:30000});
+            await expect(login).toBeHidden();
+            await logout.click();
+            await expect(logout).toBeHidden({timeout:30000});
+            await page.reload({waitUntil:'domcontentloaded'});
+            await expect(login).toBeVisible({timeout:30000});
+          });
           EOF
-          printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: "only-on-failure", trace: "retain-on-failure" } };' > playwright.config.js
+          printf '%s\n' 'module.exports = { reporter: "html", use: { screenshot: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "only-on-failure", trace: process.env.RUN_ACCOUNT_TEST === "true" ? "off" : "retain-on-failure" } };' > playwright.config.js
           npx playwright test
         env:
           RUN_LIVE_SEARCH: ${{ github.event_name == 'workflow_dispatch' && inputs.live_search }}
+          RUN_ACCOUNT_TEST: ${{ github.event_name == 'workflow_dispatch' && inputs.account_test }}
+          TEST_EMAIL: ${{ github.event_name == 'workflow_dispatch' && inputs.account_test && secrets.TEST_EMAIL || '' }}
+          TEST_PASSWORD: ${{ github.event_name == 'workflow_dispatch' && inputs.account_test && secrets.TEST_PASSWORD || '' }}
           CI: 'true'
           PLAYWRIGHT_HTML_OPEN: never
       - uses: actions/upload-artifact@v4
