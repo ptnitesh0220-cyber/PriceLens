@@ -654,6 +654,32 @@ app.get("/api/product-thumbnail", async (req,res)=>{
 });
 
 // 3. API: Search Catalog Products
+const suggestionCache = new Map<string,{at:number; values:string[]}>();
+const suggestionLimits = new Map<string,{until:number;count:number}>();
+app.get("/api/products/suggestions", async (req,res)=>{
+  const q = typeof req.query.q === "string" ? req.query.q.trim().toLowerCase() : "";
+  if(q.length<3 || q.length>100 || !/[a-z0-9]/i.test(q)) return res.json([]);
+  const now=Date.now();
+  const cached=suggestionCache.get(q);
+  if(cached && now-cached.at<600000) return res.json(cached.values);
+  for(const [key,v] of suggestionLimits) if(v.until<=now) suggestionLimits.delete(key);
+  const ip=req.ip || "unknown";
+  const limit=suggestionLimits.get(ip)||{until:now+60000,count:0};
+  if(limit.count>=30 || (!suggestionLimits.has(ip)&&suggestionLimits.size>=10000)) return res.status(429).json([]);
+  limit.count++; suggestionLimits.set(ip,limit);
+  try {
+    const url=new URL("https://suggestqueries.google.com/complete/search");
+    url.search=new URLSearchParams({client:"firefox",ds:"sh",hl:"en",gl:"in",q}).toString();
+    const response=await fetch(url,{signal:AbortSignal.timeout(3500)});
+    if(!response.ok) return res.json([]);
+    const data=await response.json();
+    const values:string[]=Array.isArray(data?.[1]) ? [...new Set<string>(data[1].filter((v:unknown):v is string=>typeof v==="string" && v.length<=120 && v.trim().length>0))].slice(0,7) : [];
+    suggestionCache.set(q,{at:now,values});
+    while(suggestionCache.size>500){const key=suggestionCache.keys().next().value;if(key===undefined)break;suggestionCache.delete(key);}
+    res.json(values);
+  } catch {res.json([]);}
+});
+
 app.get("/api/products/search", (req, res) => {
   const q = req.query.q as string;
   if (!q) {
