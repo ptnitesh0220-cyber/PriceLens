@@ -1,6 +1,7 @@
 import React from "react";
 import { Bookmark, Trash2, ExternalLink, Bell, TrendingDown, TrendingUp, Heart } from "lucide-react";
 import { WishlistItem } from "../types";
+import { getStoreDestination, storeDestinationLabel } from "../lib/stores";
 
 interface WishlistViewProps {
   wishlist: WishlistItem[];
@@ -64,6 +65,7 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
       ) : (
         <div className="pl-product-grid grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
           {wishlist.map((item) => {
+            const destination = getStoreDestination(item.product.platform, item.product.title || item.productName, item.product.productUrl);
             const originalPrice = item.product.originalPrice || item.product.price;
             const priceDiff = item.initialPrice - item.product.price;
             const priceWentDown = priceDiff > 0;
@@ -133,10 +135,10 @@ export const WishlistView: React.FC<WishlistViewProps> = ({ wishlist, onRemoveIt
                       style={{ background: "rgba(var(--pl-line-rgb,255,255,255),0.04)", color: "var(--pl-muted,#94a3b8)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)" }}>
                       <Bell className="w-3.5 h-3.5" /> Alert
                     </button>
-                    <a href={item.product.productUrl} target="_blank" rel="noopener noreferrer"
+                    <a href={destination?.url} target="_blank" rel="noopener noreferrer" aria-disabled={!destination} title={storeDestinationLabel(item.product.platform, destination?.kind)}
                       className="py-2 px-3 rounded-xl text-xs font-black flex items-center justify-center gap-1.5 transition hover:opacity-90"
                       style={{ background: "linear-gradient(135deg, var(--pl-brand-dark,#7c3aed), var(--pl-brand,#a855f7))", color: "#fff" }}>
-                      Visit <ExternalLink className="w-3.5 h-3.5" />
+                      {destination?.kind === "search" ? "Search store" : destination?.kind === "shopping" ? "View Google" : destination ? "Visit" : "Unavailable"} <ExternalLink className="w-3.5 h-3.5" />
                     </a>
                   </div>
                 </div>

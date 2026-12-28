@@ -10,7 +10,8 @@
     "android:open": "cap open android",
     "start": "node dist/server.cjs",
     "clean": "rm -rf dist server.js",
-    "lint": "tsc --noEmit"
+    "lint": "tsc --noEmit",
+    "test:merchant-links": "tsx --test tests/merchantLinks.test.ts"
   },
   "dependencies": {
     "@capacitor/android": "^7.4.3",

@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { Bell, Plus, Trash2, ExternalLink, CheckCircle2, X, Target } from "lucide-react";
 import { PriceAlert } from "../types";
+import { getStoreDestination, storeDestinationLabel } from "../lib/stores";
 import { apiUrl } from "../lib/api-url";
 import { usableProductImage, knownProductImage } from "../lib/productImages";
 
@@ -136,6 +137,7 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, imageC
       ) : (
         <div className="space-y-3">
           {alerts.map((alert) => {
+            const destination = getStoreDestination(alert.platform, alert.productName, alert.productUrl);
             const dropNeeded = alert.currentPrice > 0
               ? Math.max(0, Math.round(((alert.currentPrice - alert.targetPrice) / alert.currentPrice) * 100))
               : 0;
@@ -185,7 +187,8 @@ export const PriceAlertsView: React.FC<PriceAlertsViewProps> = ({ alerts, imageC
                     </p>
                   </div>
                   <div className="flex items-center gap-2">
-                    <a href={alert.productUrl} target="_blank" rel="noopener noreferrer"
+                    <a href={destination?.url} target="_blank" rel="noopener noreferrer" aria-disabled={!destination}
+                      title={storeDestinationLabel(alert.platform, destination?.kind)} aria-label={storeDestinationLabel(alert.platform, destination?.kind)}
                       className="p-2.5 rounded-xl transition-all" style={{ background: "rgba(var(--pl-line-rgb,255,255,255),0.04)", border: "1px solid rgba(var(--pl-line-rgb,255,255,255),0.07)", color: "var(--pl-muted,#94a3b8)" }}>
                       <ExternalLink className="w-4 h-4" />
                     </a>

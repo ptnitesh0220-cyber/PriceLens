@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { ExternalLink, Star, Award, Bookmark, Bell, Truck, TrendingDown, Copy, Check } from "lucide-react";
 import { ProductOffer } from "../types";
+import { getStoreDestination, storeDestinationLabel } from "../lib/stores";
 
 interface ProductCardProps {
   offer: ProductOffer;
@@ -57,10 +58,13 @@ export const ProductCard: React.FC<ProductCardProps> = ({
     border: "rgba(var(--pl-accent-rgb,168,85,247),0.2)",
   };
 
+  const destination = getStoreDestination(offer.platform, offer.title || productName, offer.productUrl);
+  const destinationLabel = storeDestinationLabel(offer.platform, destination?.kind);
+
   const handleWishlist = () => { setSaved(!saved); onAddToWishlist(offer); };
 
   const handleCopyPrice = () => {
-    navigator.clipboard.writeText(`${offer.platform}: ₹${offer.price} — ${offer.productUrl}`);
+    navigator.clipboard.writeText(`${offer.platform}: ₹${offer.price} — ${destination?.url || "Link unavailable"}`);
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };
@@ -196,10 +200,12 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         {/* Open store button */}
         <a
-          href={offer.productUrl}
+          href={destination?.url}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={`View on ${offer.platform}`}
+          aria-label={destinationLabel}
+          aria-disabled={!destination}
+          title={destinationLabel}
           className="pl-offer-store w-full py-2.5 px-4 rounded-xl font-black text-xs flex items-center justify-center gap-2 transition-all hover:opacity-90 active:scale-95"
           style={{
             background: offer.isBestPrice
@@ -210,8 +216,8 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             boxShadow: offer.isBestPrice ? "0 0 20px rgba(var(--pl-accent-rgb,168,85,247),0.25)" : undefined,
           }}
         >
-          <span className="pl-offer-store-full">View on {offer.platform}</span>
-          <span className="pl-offer-store-short">View store</span>
+          <span className="pl-offer-store-full">{destinationLabel}</span>
+          <span className="pl-offer-store-short">{destination?.kind === "search" ? "Search store" : destination?.kind === "shopping" ? "View Google" : destination ? "View store" : "Unavailable"}</span>
           <ExternalLink className="w-3.5 h-3.5" />
         </a>
       </div>

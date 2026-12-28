@@ -2,6 +2,7 @@ import express from "express";
 import path from "path";
 import { GoogleGenAI } from "@google/genai";
 import dotenv from "dotenv";
+import { getStoreName, getStoreDestination } from "./src/lib/stores";
 import { productImageScore, usableProductImage, compactProductModelQuery } from "./src/lib/productImages";
 import { dbManager, UserRecord, WishlistRecord, SearchHistoryRecord, PriceAlertRecord } from "./src/lib/db";
 
@@ -172,8 +173,7 @@ function generateRealisticOffers(productName: string, category: string) {
       "Standard Delivery in 3 Days"
     ];
 
-    const encodedQuery = encodeURIComponent(productName);
-    const productUrl = `https://www.${p.domain}/search?q=${encodedQuery}`;
+    const productUrl = getStoreDestination(p.name, productName)?.url || `https://www.${p.domain}/`;
 
     return {
       id: `offer-${p.name.toLowerCase()}-${Date.now()}-${idx}`,
@@ -221,6 +221,8 @@ const LIVE_CACHE_LIMIT = 200;
 const liveInFlight = new Map<string, Promise<any>>();
 
 function cleanStoreName(source: string): string {
+  const known = getStoreName(source);
+  if (known) return known;
   const s = (source || "Online Store").replace(/\.(in|com|co\.in)$/i, "").trim();
   if (/^amazon/i.test(s)) return "Amazon";
   if (/^flipkart/i.test(s)) return "Flipkart";
@@ -323,32 +325,13 @@ function matchingOffer(query:string,item:any):boolean {
   return tokens.length>0;
 }
 
-// Normalize provider links without inventing a merchant destination.
-function shoppingLink(item:any):string|undefined {
-  let googleFallback:string|undefined;
-  for(const raw of [item.product_link,item.link,item.productLink,item.url,item.productUrl,item.product_url]){
-    if(typeof raw!=="string"||!raw.trim())continue;
-    let value=raw.trim().replace(/&amp;/g,"&");
-    if(value.startsWith("//"))value="https:"+value;
-    else if(/^\/(?:url|shopping|aclk)(?:[/?]|$)/.test(value))value="https://www.google.com"+value;
-    else if(/^[\w.-]+\.[a-z]{2,}(?:[/?]|$)/i.test(value))value="https://"+value;
-    try{
-      const u=new URL(value);
-      if(!["http:","https:"].includes(u.protocol)||u.username||u.password)continue;
-      if(u.protocol==="http:")u.protocol="https:";
-      if(/(^|\.)google\.(?:com|co\.in|co\.uk|[a-z]{2})$/i.test(u.hostname)){
-        const target=u.searchParams.get("url")||u.searchParams.get("adurl")||(u.pathname==="/url"?u.searchParams.get("q"):null);
-        if(target){try{const dest=new URL(target);if(dest.protocol==="https:"&&!dest.username&&!dest.password&&!/(^|\.)google\./i.test(dest.hostname))return dest.href;}catch{}}
-        googleFallback ||= u.href;continue;
-      }
-      return u.href;
-    }catch{}
-  }
-  return googleFallback;
+// Prefer the store's own URL, including URLs embedded in Google redirects.
+function shoppingDestination(item:any, platform=cleanStoreName(item.source || item.name)) {
+  return getStoreDestination(platform, String(item.title || ""), item.product_link, item.link,
+    item.productLink, item.url, item.productUrl, item.product_url, item.direct_link, item.merchant_link);
 }
-function isGoogleShoppingLink(link:string|undefined):boolean {
-  if(!link)return false;
-  try{return /(^|\.)google\.(?:com|co\.in|co\.uk|[a-z]{2})$/i.test(new URL(link).hostname);}catch{return false;}
+function shoppingLink(item:any):string|undefined {
+  return shoppingDestination(item)?.url;
 }
 async function enrichMerchantLinks(items:any[],query:string,key:string){
   // Resolve up to ten displayed stores; each lookup may consume an API credit.
@@ -357,13 +340,14 @@ async function enrichMerchantLinks(items:any[],query:string,key:string){
     const store=cleanStoreName(item.source);
     if(seen.has(store))return false;
     seen.add(store);
-    return isGoogleShoppingLink(shoppingLink(item))&&typeof item.immersive_product_page_token==="string";
+    return shoppingDestination(item)?.kind !== "product" && typeof item.immersive_product_page_token==="string";
   }).slice(0,10);
   await Promise.all(candidates.map(async item=>{
     try{
       const url=new URL("https://serpapi.com/search.json");
       url.searchParams.set("engine","google_immersive_product");
       url.searchParams.set("page_token",item.immersive_product_page_token);
+      url.searchParams.set("more_stores","true");
       url.searchParams.set("api_key",key.trim());
       const response=await fetch(url,{signal:AbortSignal.timeout(8000)});
       if(response.status===429){serpCooldownUntil=Date.now()+30*60*1000;return;}
@@ -371,14 +355,14 @@ async function enrichMerchantLinks(items:any[],query:string,key:string){
       const data=await response.json();
       const stores=Array.isArray(data.product_results?.stores)?data.product_results.stores:[];
       const match=stores.find((store:any)=>{
-        const link=shoppingLink(store);
+        const destination=shoppingDestination(store,cleanStoreName(item.source));
         return cleanStoreName(store.name).toLowerCase()===cleanStoreName(item.source).toLowerCase() &&
           Number(store.extracted_price)===Number(item.extracted_price) &&
           typeof store.title==="string" && matchingOffer(query,{...store,source:store.name}) &&
-          Boolean(link)&&!isGoogleShoppingLink(link);
+          destination?.kind==="product";
       });
-      if(match)item.product_link=shoppingLink(match);
-    }catch{/* Keep the original shopping link when resolution fails. */}
+      if(match)item.product_link=shoppingDestination(match,cleanStoreName(item.source))?.url;
+    }catch{/* Keep the store search fallback when resolution fails. */}
   }));
 }
 function mapShoppingResults(results: any[]) {
@@ -463,7 +447,7 @@ async function requestSerperOffers(productName:string, alternate=false) {
     });
     if(!response.ok){console.warn("Serper shopping status:",response.status);if(response.status===429)serperCooldownUntil=Date.now()+60000;throw new Error("Shopping provider unavailable");}
     const json=await response.json();
-    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number((x.price.match(/\d[\d,]*(?:\.\d+)?/)?.[0]||"").replace(/,/g,"")),thumbnail:x.imageUrl,product_link:shoppingLink(x),reviews:x.ratingCount}));
+    const results=(Array.isArray(json.shopping)?json.shopping:[]).filter((x:any)=>typeof x.price==="string" && /₹|\bINR\b|\bRs\.?\s/i.test(x.price)).map((x:any)=>({...x,extracted_price:Number((x.price.match(/\d[\d,]*(?:\.\d+)?/)?.[0]||"").replace(/,/g,"")),thumbnail:x.imageUrl,reviews:x.ratingCount}));
     const filtered=results.filter((x:any)=>matchingOffer(productName,x));
     const mapped=mapShoppingResults(filtered);
     console.info('Shopping match counts', {provider:'Serper',query:productName.slice(0,120),alternate,received:json.shopping?.length||0,priced:results.length,matched:filtered.length,offers:mapped?.offers.length||0,matchedTitles:filtered.slice(0,5).map((x:any)=>String(x.title||'').slice(0,160)),validLinks:filtered.filter((x:any)=>Boolean(shoppingLink(x))).length,linkDiagnostics:JSON.stringify(filtered.slice(0,2).map((x:any)=>({fields:Object.keys(x),linkTypes:Object.fromEntries(Object.entries(x).filter(([k])=>/link|url|id/i.test(k)).map(([k,v])=>[k,typeof v==='string'?v.startsWith('http')?'http-url':v.startsWith('/')?'relative':'other-string':typeof v]))})))});
